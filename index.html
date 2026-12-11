@@ -1034,10 +1034,38 @@ async function joinRoom(k){
   syncPeers(ROOM?ROOM.peers():[]);
 }
 let lastSent='',lastT=0;
-function sendPres(force){if(!ROOM)return;const now=performance.now();if(!force&&now-lastT<120)return;
+function sendPres(force){if(!ROOM)return;const now=performance.now();if(now-lastT<(force?Math.min(NETGAP,400):NETGAP))return;
   const d={nick:me.nick,av:me.av.join('.'),say:st.say||0,x:+st.x.toFixed(2),z:+st.z.toFixed(2),ry:+st.ry.toFixed(2),a:st.act,at:st.actT};const s=JSON.stringify(d);if(s===lastSent&&!force)return;
   lastSent=s;lastT=now;ROOM.presence(d).catch(()=>{})}
+// ---------- 쇼핑몰(깃허브) 주소용: 방명록·함께 걷기 서버(Supabase) ----------
+const SB_URL='https://jrtynzesijpuhrrnxkct.supabase.co',SB_KEY='sb_publishable_Ovzc7P9mDfJRLJKJ4PYnNw_M_kiG09_';let NETK=8,NETFAR=30,NETGAP=120;
+function sbUid(){const mk=()=>(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));
+  try{let u=localStorage.getItem('sanja_uid');if(!u||u.length<16){u=mk();localStorage.setItem('sanja_uid',u)}return u}catch(e){return mk()}}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)})}
+async function sbInit(){
+  await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js');
+  const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false},realtime:{params:{eventsPerSecond:2}}}),uid=sbUid(),tab=uid.slice(0,8)+'-'+Math.random().toString(36).slice(2,8),CAP=20;
+  const lobbyA={peers:()=>[],presence:async()=>{},onPeers(){},
+    async join(name){
+      for(let n=1;n<=8;n++){
+        const ch=sb.channel(name+'-'+n,{config:{presence:{key:tab}}});let cb=null,closed=null,ok=false;
+        const list=()=>{const s=ch.presenceState(),out=[];for(const k in s){const a=s[k],m=a[a.length-1];out.push({peer:k,sameTab:k===tab,kind:'viewer',presence:m&&m.d})}return out};
+        ch.on('presence',{event:'sync'},()=>{if(cb)cb({peers:list()})});
+        const r0=await new Promise(r=>{const tm=setTimeout(()=>r('TIMED_OUT'),8000);ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(tm);r(s)}else if(!ok&&(s==='CHANNEL_ERROR'||s==='TIMED_OUT')){clearTimeout(tm);r(s)}else if(ok&&s==='CLOSED'){if(closed)closed()}})});
+        if(r0!=='SUBSCRIBED'){try{await sb.removeChannel(ch)}catch(e){}throw new Error('join')}
+        await new Promise(r=>setTimeout(r,700));
+        if(list().length>=CAP&&n<8){try{await sb.removeChannel(ch)}catch(e){}continue}
+        ok=true;
+        return{onPeers(c,cl){cb=c;closed=cl},peers:list,presence:d=>ch.track({d}),leave:()=>{ok=false;return sb.removeChannel(ch)}}}
+      throw new Error('full')}};
+  const DBA={
+    collection(){const q={orderBy:()=>q,limit:()=>q,async get(){const mk=me.k,{data,error}=await sb.rpc('sanja_list',{p_mountain:mk});if(error)throw error;return{docs:(data||[]).map(r=>({data:()=>({nick:r.nick,msg:r.msg,season:r.season,at:r.at,mountain:mk})}))}}};return q},
+    doc(){return{
+      async get(){const{data,error}=await sb.rpc('sanja_mine',{p_uid:uid});if(error)throw error;const pk=data||[];return{exists:pk.length>0,data:()=>({peaks:pk})}},
+      async set(o){const{error}=await sb.rpc('sanja_sign',{p_uid:uid,p_nick:o.nick,p_av:o.av,p_msg:o.msg,p_mountain:o.mountain,p_season:o.season,p_stamps:o.stamps,p_flags:o.flags,p_walk:o.walkSec,p_rest:o.restSec});if(error)throw error}}}};
+  return{lobbyA,DBA,uid}}
 (async()=>{try{lobby=await claude.use('room')}catch(e){lobby=null}
+  if(!lobby&&!window.claude&&!window.__noNet){try{const a=await sbInit();lobby=a.lobbyA;DB=a.DBA;UID=a.uid;NETK=1.6;NETFAR=45;NETGAP=1500}catch(e){lobby=null}}
   if(!lobby)return;try{lobby.onPeers(()=>{if(st.mode==='intro')drawPicks(lobbyCounts())},()=>{})}catch(e){}
   if(st.mode!=='intro'){lobbySet();joinRoom(me.k)}})();
 
@@ -1314,7 +1342,7 @@ function tick(){
   }
   // 다른 방문자 보간
   others.forEach(o=>{const d=o.d,h=o.h,p=h.root.position,ty=H(d.x,d.z),dx=d.x-p.x,dz=d.z-p.z,far=Math.hypot(dx,dz);
-    if(far>30)p.set(d.x,ty,d.z);else{p.x+=dx*Math.min(1,dt*8);p.z+=dz*Math.min(1,dt*8);p.y=H(p.x,p.z)}
+    if(far>NETFAR)p.set(d.x,ty,d.z);else{p.x+=dx*Math.min(1,dt*NETK);p.z+=dz*Math.min(1,dt*NETK);p.y=H(p.x,p.z)}
     let dr=d.ry-h.root.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));h.root.rotation.y+=dr*Math.min(1,dt*10);
     const act=d.a&&(d.a==='sit'||Date.now()-d.at<3000)?d.a:'';pose(h,act,t+p.x,far>.15)});
   [P,...[...others.values()].map(o=>o.h),...(spots.wild||[]).filter(c=>c.root)].forEach(h=>{if(h.bub&&performance.now()-h.bubT>3500){h.root.remove(h.bub);h.bub=null}});
