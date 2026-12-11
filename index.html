@@ -1038,7 +1038,7 @@ function sendPres(force){if(!ROOM)return;const now=performance.now();if(now-last
   const d={nick:me.nick,av:me.av.join('.'),say:st.say||0,x:+st.x.toFixed(2),z:+st.z.toFixed(2),ry:+st.ry.toFixed(2),a:st.act,at:st.actT};const s=JSON.stringify(d);if(s===lastSent&&!force)return;
   lastSent=s;lastT=now;ROOM.presence(d).catch(()=>{})}
 // ---------- 쇼핑몰(깃허브) 주소용: 방명록·함께 걷기 서버(Supabase) ----------
-const SB_URL='https://jrtynzesijpuhrrnxkct.supabase.co',SB_KEY='sb_publishable_Ovzc7P9mDfJRLJKJ4PYnNw_M_kiG09_';let NETK=8,NETFAR=30,NETGAP=120;
+const SB_URL='https://qacqcwgnbovgpaeltluk.supabase.co',SB_KEY='sb_publishable_4VLiEqUCcGhokQPV4Btbcg_RBUIf1jn';let NETK=8,NETFAR=30,NETGAP=120;
 function sbUid(){const mk=()=>(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));
   try{let u=localStorage.getItem('sanja_uid');if(!u||u.length<16){u=mk();localStorage.setItem('sanja_uid',u)}return u}catch(e){return mk()}}
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)})}
@@ -1257,7 +1257,7 @@ $('form').addEventListener('submit',async e=>{
     await ref.set({nick:me.nick,av:me.av.join('.'),msg:note,mountain:me.k,season:me.s,stamps:poiN(),flags:flagN(),at:now,walkSec:Math.round((performance.now()-st.enter)/1000),restSec:Math.round(st.restMs/1000),peaks:[...peaks]});
     m.textContent='인증 완료! 정상 방명록에 남았어요.\n인증 카드를 찍어 인스타그램에 올리면\n이달 추첨에 들어가요.';
     if(peaks.size===3)toast('지리산·설악산·한라산 세 곳을 모두 올랐어요');loadGB();
-  }catch(err){m.textContent='저장하지 못했어요. 잠시 후 다시 시도해 주세요.'}
+  }catch(err){const em=String(err&&err.message||'');m.textContent=/blocked/.test(em)?'이 글은 방명록에 올릴 수 없어요.\n다른 말로 남겨 주세요.':/too fast|busy/.test(em)?'잠시 뒤 다시 눌러 주세요.':'저장하지 못했어요. 잠시 후 다시 시도해 주세요.'}
   $('send').disabled=false;
 });
 
