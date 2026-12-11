@@ -1049,7 +1049,7 @@ function sbUid(){const mk=()=>(window.crypto&&crypto.randomUUID?crypto.randomUUI
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)})}
 async function sbInit(){
   await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js');
-  const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false},realtime:{params:{eventsPerSecond:2}}}),uid=sbUid(),tab=uid.slice(0,8)+'-'+Math.random().toString(36).slice(2,8),CAP=20;
+  const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false},realtime:{params:{eventsPerSecond:2}}}),uid=sbUid(),tab=uid.slice(0,8)+'-'+Math.random().toString(36).slice(2,8),CAP=10;
   const lobbyA={peers:()=>[],presence:async()=>{},onPeers(){},
     async join(name){
       for(let n=1;n<=8;n++){
@@ -1068,9 +1068,10 @@ async function sbInit(){
     doc(){return{
       async get(){const{data,error}=await sb.rpc('sanja_mine',{p_uid:uid});if(error)throw error;const pk=data||[];return{exists:pk.length>0,data:()=>({peaks:pk})}},
       async set(o){const{error}=await sb.rpc('sanja_sign',{p_uid:uid,p_nick:o.nick,p_av:o.av,p_msg:o.msg,p_mountain:o.mountain,p_season:o.season,p_stamps:o.stamps,p_flags:o.flags,p_walk:o.walkSec,p_rest:o.restSec});if(error)throw error}}}};
-  return{lobbyA,DBA,uid}}
+  return{lobbyA,DBA,uid,sb}}
+let SBC=null;function hit(n){try{if(SBC)SBC.rpc('sanja_hit',{p_name:n,p_mountain:me.k||''}).then(()=>{},()=>{})}catch(e){}}
 (async()=>{try{lobby=await claude.use('room')}catch(e){lobby=null}
-  if(!lobby&&!window.claude&&!window.__noNet){try{const a=await sbInit();lobby=a.lobbyA;DB=a.DBA;UID=a.uid;NETK=1.6;NETFAR=45;NETGAP=650}catch(e){lobby=null}}
+  if(!lobby&&!window.claude&&!window.__noNet){try{const a=await sbInit();lobby=a.lobbyA;DB=a.DBA;UID=a.uid;SBC=a.sb;hit('visit');NETK=1.6;NETFAR=45;NETGAP=650}catch(e){lobby=null}}
   if(!lobby)return;try{lobby.onPeers(()=>{if(st.mode==='intro')drawPicks(lobbyCounts())},()=>{})}catch(e){}
   if(st.mode!=='intro'){lobbySet();joinRoom(me.k)}})();
 
@@ -1084,7 +1085,7 @@ $('enter').onclick=()=>{
   st.ed=0;$('intro').classList.remove('ed');show('avEd',0);st.topped=0;
   LS.set('sanja',{nick:me.nick,auto:1,av:me.av.join('.'),k:me.k});
   audioInit();setPlayerLook();placeP();loadStamps();drawHud();st.mode='walk';st.enter=performance.now();st.restMs=0;st.said={};st.act='';st.wind=-1;
-  show('intro',0);show('hud',1);show('acts',1);show(coarse?'joy':'keys',1);drawActs();lobbySet();joinRoom(me.k);
+  show('intro',0);show('hud',1);show('acts',1);show(coarse?'joy':'keys',1);drawActs();lobbySet();joinRoom(me.k);hit('enter');
   if(me.fresh){toast(`오늘부터 당신은 ${me.nick}입니다`,`산에서 부를 이름이 생겼어요. ${cur.name}의 ${SN[me.s]}에 오신 걸 환영해요.`);me.fresh=0}else toast(`${me.nick} 님, ${cur.name}의 ${SN[me.s]}에 오신 걸 환영해요`,cur.notes[me.s]);
 };
 setInterval(()=>{if(st.mode==='intro'||!$('summit').classList.contains('hide')||document.hidden)return;const i=pickCheer();st.say=i;if(st.mode==='rest')toast(CHEERS[i]);else if(!P.bub)bubble(P,CHEERS[i])},42000);
@@ -1198,12 +1199,13 @@ function openSummit(){
   $('sTitle').textContent=`${cur.peak} 정상`;
   $('sSub').textContent=`${cur.park} · 해발 ${cur.elev.toLocaleString()}m`;
   const d=new Date(),ds=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
-  $('sWho').textContent=me.nick;st.topped=1;$('shotDate').textContent=`${ds} · ${SN[me.s]}`;$('note').oninput=()=>{const v=$('note').value.trim();$('sSay').textContent=v?`“${v}”`:'';$('sSay').classList.toggle('hide',!v)};$('note').oninput();setTimeout(shotPhoto,650);
+  $('sWho').textContent=me.nick;st.topped=1;hit('summit');$('shotDate').textContent=`${ds} · ${SN[me.s]}`;$('note').oninput=()=>{const v=$('note').value.trim();$('sSay').textContent=v?`“${v}”`:'';$('sSay').classList.toggle('hide',!v)};$('note').oninput();setTimeout(shotPhoto,650);
   const rows=[['산행 시간',fmt(performance.now()-st.enter)],['스탬프',`${poiN()}/${stampable().length}`],['깃대종',`${flagN()}/${flagsNow().length}`],['쉬어 간 시간',st.restMs?fmt(st.restMs):'쉬지 않고 올랐어요']];
   const dl=$('cert');dl.innerHTML='';rows.forEach(([a,b])=>{const t=document.createElement('dt');t.textContent=a;const v=document.createElement('dd');v.textContent=b;dl.append(t,v)});
   $('wear').textContent=`${cur.name}을 입어 보기 · broister.com`;$('msg').textContent='';loadGB();
 }
 $('closeS').onclick=()=>show('summit',0);
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href*="broister.com"]');if(a)hit('shop')});
 async function saveCard(){
   const im=$('shotImg'),S=3,W=1080,P=48,cs=getComputedStyle(document.body),FF=cs.fontFamily,Y=(getComputedStyle(document.documentElement).getPropertyValue('--y')||'#f8d835').trim();
   if(!im.naturalWidth){$('saveMsg').textContent='사진을 찍는 중이에요. 잠시 뒤 다시 눌러 주세요.';return}
@@ -1227,6 +1229,7 @@ async function saveCard(){
   y+=24;g.fillStyle='rgba(255,255,255,.16)';g.fillRect(P,y,W-P*2,3);y+=27;
   g.fillStyle=Y;g.font=f(48,800);g.fillText('broister',P,y);g.textAlign='right';g.fillStyle='rgba(255,255,255,.6)';g.font=f(36);g.fillText('산 자 · 온라인 국립공원 산행',W-P,y+9);
   const name=`sanja_${cur.peak}_${$('shotDate').textContent.slice(0,10).replace(/\./g,'')}.png`,blob=await new Promise(r=>c.toBlob(r,'image/png'));
+  hit('save');
   const fall=()=>{const u=URL.createObjectURL(blob);if(!window.claude){try{const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove()}catch(e){}}$('saveImg').src=u;show('saveBox',1);$('saveMsg').textContent=''};
   if(DL){try{await DL.save({filename:name,data:blob});$('saveMsg').textContent='인증 카드를 저장했어요.\n인스타그램에 #산자 @broister 로 올려 주세요.';return}catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='rate_limited'){$('saveMsg').textContent='잠시 뒤 다시 눌러 주세요.';return}}}
   try{const file=new File([blob],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -1260,7 +1263,7 @@ $('form').addEventListener('submit',async e=>{
   const now=Date.now(),dd=new Date(),month=dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0');
   try{const ref=DB.doc('summits/'+UID),old=await ref.get(),peaks=new Set((old.exists&&old.data().peaks)||[]);peaks.add(me.k);
     await ref.set({nick:me.nick,av:me.av.join('.'),msg:note,mountain:me.k,season:me.s,stamps:poiN(),flags:flagN(),at:now,walkSec:Math.round((performance.now()-st.enter)/1000),restSec:Math.round(st.restMs/1000),peaks:[...peaks]});
-    m.textContent='인증 완료! 정상 방명록에 남았어요.\n인증 카드를 저장해\n인스타그램에 #산자 로 올리면\n이달 추첨에 들어가요.';
+    hit('sign');m.textContent='인증 완료! 정상 방명록에 남았어요.\n인증 카드를 저장해\n인스타그램에 #산자 로 올리면\n이달 추첨에 들어가요.';
     if(peaks.size===3)toast('지리산·설악산·한라산 세 곳을 모두 올랐어요');loadGB();
   }catch(err){const em=String(err&&err.message||'');m.textContent=/blocked/.test(em)?'이 글은 방명록에 올릴 수 없어요.\n다른 말로 남겨 주세요.':/too fast|busy/.test(em)?'잠시 뒤 다시 눌러 주세요.':'저장하지 못했어요. 잠시 후 다시 시도해 주세요.'}
   $('send').disabled=false;
