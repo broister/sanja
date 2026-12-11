@@ -1030,9 +1030,14 @@ function syncPeers(list){
 async function joinRoom(k){
   clearOthers();if(ROOM){const r=ROOM;ROOM=null;try{await r.leave()}catch(e){}}
   if(!lobby||st.mode==='intro')return;
-  try{const r=await lobby.join('mt-'+k);ROOM=r;r.onPeers(ch=>syncPeers(ch.peers),()=>{ROOM=null;clearOthers();syncPeers([])});sendPres(true)}catch(e){ROOM=null}
+  if(joining)return;joining=true;
+  try{const r=await lobby.join('mt-'+k);ROOM=r;joinN=0;r.onPeers(ch=>syncPeers(ch.peers),()=>{if(ROOM!==r)return;ROOM=null;clearOthers();syncPeers([]);rejoinSoon()});lastSent='';sendPres(true)}catch(e){ROOM=null;rejoinSoon()}
+  joining=false;
   syncPeers(ROOM?ROOM.peers():[]);
 }
+let joining=false,joinN=0,joinT=null;
+function rejoinSoon(ms){clearTimeout(joinT);joinT=setTimeout(()=>{if(lobby&&!ROOM&&!joining&&st.mode!=='intro'&&!document.hidden)joinRoom(me.k)},ms||Math.min(60000,4000*Math.pow(2,joinN++)))}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&lobby&&!ROOM&&st.mode!=='intro'){joinN=0;rejoinSoon(600)}});
 let lastSent='',lastT=0;
 function sendPres(force){if(!ROOM)return;const now=performance.now();if(now-lastT<(force?Math.min(NETGAP,400):NETGAP))return;
   const d={nick:me.nick,av:me.av.join('.'),say:st.say||0,x:+st.x.toFixed(2),z:+st.z.toFixed(2),ry:+st.ry.toFixed(2),a:st.act,at:st.actT};const s=JSON.stringify(d);if(s===lastSent&&!force)return;
@@ -1048,15 +1053,15 @@ async function sbInit(){
   const lobbyA={peers:()=>[],presence:async()=>{},onPeers(){},
     async join(name){
       for(let n=1;n<=8;n++){
-        const ch=sb.channel(name+'-'+n,{config:{presence:{key:tab}}});let cb=null,closed=null,ok=false;
+        const ch=sb.channel(name+'-'+n,{config:{presence:{key:tab}}});let cb=null,closed=null,ok=false,last=null;
         const list=()=>{const s=ch.presenceState(),out=[];for(const k in s){const a=s[k],m=a[a.length-1];out.push({peer:k,sameTab:k===tab,kind:'viewer',presence:m&&m.d})}return out};
         ch.on('presence',{event:'sync'},()=>{if(cb)cb({peers:list()})});
-        const r0=await new Promise(r=>{const tm=setTimeout(()=>r('TIMED_OUT'),8000);ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(tm);r(s)}else if(!ok&&(s==='CHANNEL_ERROR'||s==='TIMED_OUT')){clearTimeout(tm);r(s)}else if(ok&&s==='CLOSED'){if(closed)closed()}})});
+        const r0=await new Promise(r=>{const tm=setTimeout(()=>r('TIMED_OUT'),8000);ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(tm);if(ok&&last)ch.track({d:last}).catch(()=>{});r(s)}else if(!ok&&(s==='CHANNEL_ERROR'||s==='TIMED_OUT')){clearTimeout(tm);r(s)}else if(ok&&s==='CLOSED'){if(closed)closed()}})});
         if(r0!=='SUBSCRIBED'){try{await sb.removeChannel(ch)}catch(e){}throw new Error('join')}
         await new Promise(r=>setTimeout(r,700));
         if(list().length>=CAP&&n<8){try{await sb.removeChannel(ch)}catch(e){}continue}
         ok=true;
-        return{onPeers(c,cl){cb=c;closed=cl},peers:list,presence:d=>ch.track({d}),leave:()=>{ok=false;return sb.removeChannel(ch)}}}
+        return{onPeers(c,cl){cb=c;closed=cl},peers:list,presence:d=>{last=d;return ch.track({d})},leave:()=>{ok=false;return sb.removeChannel(ch)}}}
       throw new Error('full')}};
   const DBA={
     collection(){const q={orderBy:()=>q,limit:()=>q,async get(){const mk=me.k,{data,error}=await sb.rpc('sanja_list',{p_mountain:mk});if(error)throw error;return{docs:(data||[]).map(r=>({data:()=>({nick:r.nick,msg:r.msg,season:r.season,at:r.at,mountain:mk})}))}}};return q},
