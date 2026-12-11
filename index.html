@@ -1027,6 +1027,7 @@ function syncPeers(list){
     if(d.a==='bow'&&d.at!==o.d.at&&o.d.at!==undefined&&Math.hypot(d.x-st.x,d.z-st.z)<18){bubble(o.h,'안녕하세요!');P.smile=1;clearTimeout(greet.tm);greet.tm=setTimeout(()=>{P.smile=0},3200);toast(d.nick+'님이 인사했어요','인사 버튼으로 답해 보세요. 서로 웃는 눈이 돼요.')}
     o.d=d}
   for(const [k,o] of others)if(!seen.has(k)){scene.remove(o.h.root);others.delete(k)}
+  window.__sanjaPeers=()=>[...others].map(([k,o])=>[k,+(+o.d.x).toFixed(1),+(+o.d.z).toFixed(1)]);
   $('live').textContent=ROOM?`이 산에 지금 ${others.size+1}명`:'혼자 걷는 중';
 }
 async function joinRoom(k){
@@ -1051,19 +1052,26 @@ function sbUid(){const mk=()=>(window.crypto&&crypto.randomUUID?crypto.randomUUI
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)})}
 async function sbInit(){
   await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js');
-  const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false},realtime:{params:{eventsPerSecond:2}}}),uid=sbUid(),tab=uid.slice(0,8)+'-'+Math.random().toString(36).slice(2,8),CAP=10;
+  const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false},realtime:{params:{eventsPerSecond:12}}}),uid=sbUid(),tab=uid.slice(0,8)+'-'+Math.random().toString(36).slice(2,8),CAP=10;
   const lobbyA={peers:()=>[],presence:async()=>{},onPeers(){},
     async join(name){
       for(let n=1;n<=8;n++){
-        const ch=sb.channel(name+'-'+n,{config:{presence:{key:tab}}});let cb=null,closed=null,ok=false,last=null;
-        const list=()=>{const s=ch.presenceState(),out=[];for(const k in s){const a=s[k],m=a[a.length-1];out.push({peer:k,sameTab:k===tab,kind:'viewer',presence:m&&m.d})}return out};
-        ch.on('presence',{event:'sync'},()=>{if(cb)cb({peers:list()})});
-        const r0=await new Promise(r=>{const tm=setTimeout(()=>r('TIMED_OUT'),8000);ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(tm);if(ok&&last)ch.track({d:last}).catch(()=>{});r(s)}else if(!ok&&(s==='CHANNEL_ERROR'||s==='TIMED_OUT')){clearTimeout(tm);r(s)}else if(ok&&s==='CLOSED'){if(closed)closed()}})});
+        // 들어와 있는 사람 목록은 presence(입장·퇴장만), 위치는 broadcast(빠른 전달)로 나눠 보낸다
+        const ch=sb.channel(name+'-'+n,{config:{presence:{key:tab},broadcast:{self:false}}});let cb=null,closed=null,ok=false,last=null;const pd={};
+        const here=()=>Object.keys(ch.presenceState());
+        const list=()=>{const ks=here(),out=[];for(const k in pd)if(!ks.includes(k))delete pd[k];for(const k of ks)out.push({peer:k,sameTab:k===tab,kind:'viewer',presence:pd[k]});return out};
+        const fire=()=>{if(cb)cb({peers:list()})};
+        const push=d=>ch.send({type:'broadcast',event:'p',payload:{k:tab,d}}).catch(()=>{});
+        ch.on('broadcast',{event:'p'},m=>{const q=m&&m.payload;if(!q||!q.k||q.k===tab)return;pd[q.k]=q.d;fire()});
+        ch.on('presence',{event:'sync'},fire);
+        ch.on('presence',{event:'join'},()=>{if(ok&&last)setTimeout(()=>push(last),150+Math.random()*450)});
+        const r0=await new Promise(r=>{const tm=setTimeout(()=>r('TIMED_OUT'),8000);ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(tm);if(ok){ch.track({t:1}).catch(()=>{});if(last)push(last)}r(s)}else if(!ok&&(s==='CHANNEL_ERROR'||s==='TIMED_OUT')){clearTimeout(tm);r(s)}else if(ok&&s==='CLOSED'){if(closed)closed()}})});
         if(r0!=='SUBSCRIBED'){try{await sb.removeChannel(ch)}catch(e){}throw new Error('join')}
         await new Promise(r=>setTimeout(r,700));
-        if(list().length>=CAP&&n<8){try{await sb.removeChannel(ch)}catch(e){}continue}
-        ok=true;
-        return{onPeers(c,cl){cb=c;closed=cl},peers:list,presence:d=>{last=d;return ch.track({d})},leave:()=>{ok=false;return sb.removeChannel(ch)}}}
+        if(here().length>=CAP&&n<8){try{await sb.removeChannel(ch)}catch(e){}continue}
+        ok=true;try{await ch.track({t:1})}catch(e){}
+        const hb=setInterval(()=>{if(ok&&last&&!document.hidden)push(last)},8000);
+        return{onPeers(c,cl){cb=c;closed=cl},peers:list,presence:d=>{last=d;return push(d)},leave:()=>{ok=false;clearInterval(hb);return sb.removeChannel(ch)}}}
       throw new Error('full')}};
   const DBA={
     collection(){const q={orderBy:()=>q,limit:()=>q,async get(){const mk=me.k,{data,error}=await sb.rpc('sanja_list',{p_mountain:mk});if(error)throw error;return{docs:(data||[]).map(r=>({data:()=>({nick:r.nick,msg:r.msg,season:r.season,at:r.at,mountain:mk})}))}}};return q},
@@ -1073,7 +1081,7 @@ async function sbInit(){
   return{lobbyA,DBA,uid,sb}}
 let SBC=null;function hit(n){try{if(SBC)SBC.rpc('sanja_hit',{p_name:n,p_mountain:me.k||''}).then(()=>{},()=>{})}catch(e){}}
 (async()=>{try{lobby=await claude.use('room')}catch(e){lobby=null}
-  if(!lobby&&!window.claude&&!window.__noNet){try{const a=await sbInit();lobby=a.lobbyA;DB=a.DBA;UID=a.uid;SBC=a.sb;hit('visit');NETK=1.6;NETFAR=45;NETGAP=650}catch(e){lobby=null}}
+  if(!lobby&&!window.claude&&!window.__noNet){try{const a=await sbInit();lobby=a.lobbyA;DB=a.DBA;UID=a.uid;SBC=a.sb;hit('visit');NETK=1.6;NETFAR=45;NETGAP=400}catch(e){lobby=null}}
   if(!lobby)return;try{lobby.onPeers(()=>{if(st.mode==='intro')drawPicks(lobbyCounts())},()=>{})}catch(e){}
   if(st.mode!=='intro'){lobbySet();joinRoom(me.k)}})();
 
@@ -1352,7 +1360,7 @@ function tick(){
   }
   // 다른 방문자 보간
   others.forEach(o=>{const d=o.d,h=o.h,p=h.root.position,ty=H(d.x,d.z),dx=d.x-p.x,dz=d.z-p.z,far=Math.hypot(dx,dz);
-    if(far>NETFAR)p.set(d.x,ty,d.z);else{const nf=NETK>=8?Math.min(1,dt*8):far>.01?Math.min(1,Math.max(far/.7,3)*dt/far):1;p.x+=dx*nf;p.z+=dz*nf;p.y=H(p.x,p.z)}
+    if(far>NETFAR)p.set(d.x,ty,d.z);else{const nf=NETK>=8?Math.min(1,dt*8):far>.01?Math.min(1,Math.max(far/.5,3)*dt/far):1;p.x+=dx*nf;p.z+=dz*nf;p.y=H(p.x,p.z)}
     if(o.jt0){const jt=(performance.now()-o.jt0)/1000;if(jt<.68)p.y+=Math.max(0,7.5*jt-11*jt*jt);else o.jt0=0}let dr=d.ry-h.root.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));h.root.rotation.y+=dr*Math.min(1,dt*10);
     const act=d.a&&(d.a==='sit'||Date.now()-d.at<3000)?d.a:'';pose(h,act,t+p.x,far>.15)});
   [P,...[...others.values()].map(o=>o.h),...(spots.wild||[]).filter(c=>c.root)].forEach(h=>{if(h.bub&&performance.now()-h.bubT>3500){h.root.remove(h.bub);h.bub=null}});
