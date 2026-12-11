@@ -1047,7 +1047,7 @@ let P=makeHiker(me.av);scene.add(P.root);
 const st={mode:'intro',x:0,z:0,ry:0,act:'',actT:0,cy:0,cp:.42,enter:0,restMs:0,restStart:0,stepAcc:0,said:{},sh:null,wind:-1};
 function setPlayerLook(){const pos=P.root.position.clone(),ry=P.root.rotation.y;scene.remove(P.root);P=makeHiker(me.av);P.root.position.copy(pos);P.root.rotation.y=ry;scene.add(P.root);nameTag(P,me.nick);restLegs(null)}
 function placeP(){const p=spots.start,tg=curve.getTangentAt(0),tl=Math.hypot(tg.x,tg.z)||1,sa=(Math.random()-.5)*3.4,sf=Math.random()*3.2;st.x=p.x+(-tg.z/tl)*sa+(tg.x/tl)*sf;st.z=p.z+(tg.x/tl)*sa+(tg.z/tl)*sf;st.ry=Math.atan2(tg.x,tg.z);st.cy=st.ry+Math.PI;st.cp=.42;P.root.position.set(st.x,H(st.x,st.z),st.z);P.root.rotation.y=st.ry}
-function placeIntro(){const s=spots.stone,tg=curve.getTangentAt(1),sd=V(-tg.z,0,tg.x).normalize();st.x=s.x+sd.x*3.2-tg.x*2.4;st.z=s.z+sd.z*3.2-tg.z*2.4;st.ry=Math.atan2(-tg.x,-tg.z);P.root.position.set(st.x,H(st.x,st.z),st.z);P.root.rotation.y=st.ry}
+function placeIntro(){const s=spots.stone,tg=curve.getTangentAt(1),sd=V(-tg.z,0,tg.x).normalize();st.x=s.x+sd.x*3.2-tg.x*2.4;st.z=s.z+sd.z*3.2-tg.z*2.4;st.ry=Math.atan2(-tg.x,-tg.z);P.root.position.set(st.x,Math.min(H(st.x,st.z),GY(st.x,st.z)),st.z);P.root.rotation.y=st.ry}
 build(me.k);placeIntro();setPlayerLook();
 
 // ---------- 스탬프 ----------
