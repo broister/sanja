@@ -144,6 +144,17 @@ h3{font-size:17px;margin:22px 0 0}
 #intro.ed>*:not(#avEd){display:none}#intro.ed{bottom:auto;max-height:calc(100% - 32px)}@media(max-width:700px){#intro.ed{bottom:0;max-height:56vh}}.avTabs{flex-wrap:nowrap;overflow:auto;padding-bottom:4px}.avTabs .chip{flex:none}.avOpts{margin-top:10px}.avCol{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--muted);min-height:0}.avCol span{flex-basis:100%}.sw{width:34px;height:34px;min-height:0;border-radius:50%;padding:0;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}.avBtns{display:flex;gap:8px;margin-top:14px;align-items:center}#avDone{flex:1;min-height:46px;background:var(--ink);color:#fff;font-size:15px}
 body{word-break:keep-all;overflow-wrap:break-word}p,.ln,.foot,.sub,.event,#toast,.nickmsg,.say,li{text-wrap:pretty}.nickmsg,#msg{white-space:pre-line}.event b{margin-bottom:2px}
 #dexX2{display:block;width:100%;margin-top:16px;background:#14181a;color:#fff;min-height:48px;font-size:16px}
+#stopGo{position:fixed;left:max(20px,3vw);bottom:64px;z-index:3}
+#mapp,#setp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100% - 24px));max-height:min(88%,760px);overflow:auto;padding:20px;z-index:6}
+#mapp h2,#setp h2{font-size:22px;margin:0 0 12px;padding-right:76px}#setp h3{font-size:15px;margin:20px 0 8px}
+.px{position:absolute;top:14px;right:14px;background:#ecebe5;color:var(--ink);min-height:40px;padding:0 14px;font-size:14px}
+#mapC{display:block;width:100%;aspect-ratio:1;border-radius:12px;background:#dfe3da}
+.mapInfo{font-weight:800;font-size:16px;margin:12px 0 4px;white-space:pre-line}#mapWho{margin:0;font-size:13px}
+#setp #mute{display:block;width:100%;background:#14181a;color:#fff;min-height:46px;font-size:15px;margin-bottom:6px}
+.vr{display:grid;grid-template-columns:8.2em 1fr 3.2em;align-items:center;gap:8px;font-size:14px;min-height:44px}.vr b{text-align:right;font-weight:600;color:var(--muted)}.vr input{width:100%;min-width:0;accent-color:#14181a;height:28px}
+#setp .ln{margin:0 0 8px;font-size:14px}.src{list-style:none;margin:0;padding:0;font-size:13px}.src li{margin:0 0 9px}.src b{display:block}
+#setp .foot{font-size:13px;margin:14px 0 0}#setX2{display:block;width:100%;margin-top:16px;background:#14181a;color:#fff;min-height:48px;font-size:16px}
+@media (max-width:700px){#stopGo{bottom:calc(146px + env(safe-area-inset-bottom));min-height:40px}}
 </style>
 </head>
 <body>
@@ -176,10 +187,10 @@ body{word-break:keep-all;overflow-wrap:break-word}p,.ln,.foot,.sub,.event,#toast
 
 <div id="hud" class="hide">
   <div><div class="t" id="hName"></div><div class="s"><span id="arrow" aria-hidden="true">↑</span><span id="hInfo"></span><span class="live note" id="stp"></span><button class="live note" id="flg" aria-label="깃대종 도감 열기"></button><span class="live" id="live">혼자 걷는 중</span><span class="live note hide" id="snd"></span></div></div>
-  <div class="r"><button class="ghost" id="mute" aria-pressed="false">소리 끄기</button><button class="ghost" id="home">하산하기</button></div>
+  <div class="r"><button class="ghost" id="mapB">지도</button><button class="ghost" id="setB">설정</button><button class="ghost" id="home">하산하기</button></div>
 </div>
 <div id="joy" class="hide" aria-label="이동 조이스틱"><div id="knob"></div></div>
-<div id="keys" class="hide">방향키·WASD로 걷기 · 스페이스로 점프 · 드래그로 둘러보기</div>
+<div id="keys" class="hide">길을 누르거나 방향키·WASD로 걷기 · 스페이스로 점프 · 드래그로 둘러보기</div>
 <div id="acts" class="hide"></div>
 <button id="ctx" class="hide"></button>
 
@@ -226,6 +237,39 @@ body{word-break:keep-all;overflow-wrap:break-word}p,.ln,.foot,.sub,.event,#toast
   <ul class="dx" id="dexL"></ul>
   <p class="foot">자료: 국립공원공단 국립공원 깃대종 · 금정산은 2026년 4월 선정 발표 기준. <a href="https://www.knps.or.kr/portal/main/contents.do?menuNo=7020030" target="_blank" rel="noopener">공단 사진과 설명 보기</a></p>
   <button id="dexX2">닫기</button>
+</aside>
+<button id="stopGo" class="ghost hide">멈추기</button>
+<aside id="mapp" class="card hide" aria-label="지도">
+  <button id="mapX" class="px">닫기</button>
+  <h2 id="mapT">지도</h2>
+  <canvas id="mapC" aria-label="산 지도"></canvas>
+  <p id="mapInfo" class="mapInfo"></p>
+  <p id="mapWho" class="foot"></p>
+</aside>
+<aside id="setp" class="card hide" aria-label="설정">
+  <button id="setX" class="px">닫기</button>
+  <h2>설정</h2>
+  <h3>소리</h3>
+  <button id="mute" aria-pressed="false">소리 끄기</button>
+  <label class="vr"><span>바람·숲·물소리</span><input type="range" id="v_amb" min="0" max="100" step="5"><b id="n_amb"></b></label>
+  <label class="vr"><span>새·동물 소리</span><input type="range" id="v_call" min="0" max="100" step="5"><b id="n_call"></b></label>
+  <label class="vr"><span>발소리</span><input type="range" id="v_step" min="0" max="100" step="5"><b id="n_step"></b></label>
+  <h3>조작 방법</h3>
+  <p class="ln">가고 싶은 곳을 누르면<br>그곳까지 걸어가요.</p>
+  <p class="ln">조이스틱이나 방향키·WASD로도<br>걸을 수 있어요.</p>
+  <p class="ln">화면을 끌면<br>주변을 둘러볼 수 있어요.</p>
+  <p class="ln">점프 버튼이나 스페이스바를 누르면<br>뛰어올라요.</p>
+  <h3>자료 출처</h3>
+  <ul class="src">
+    <li><b>지형</b>국토지리정보원 공개DEM(2025)을<br>장면 크기에 맞게 줄여 썼어요.</li>
+    <li><b>탐방로</b>산림청 100대 명산 GPX<br>(한국등산트레킹지원센터)</li>
+    <li><b>숲과 물소리</b>한국산림복지진흥원 ‘자연의 소리’<br>(공공누리 제3유형)</li>
+    <li><b>깃대종</b>국립공원공단 국립공원 깃대종</li>
+    <li><b>발소리·바람·종·숨소리</b>Adobe Firefly로 만든 소리예요.</li>
+    <li><b>글꼴</b>Gothic A1, Song Myung (SIL OFL)</li>
+  </ul>
+  <p class="foot">실제 산과 탐방로를 바탕으로 만들었지만<br>일부 모습을 단순화했어요.<br>실제 산행에는 이용하지 말아 주세요.</p>
+  <button id="setX2">닫기</button>
 </aside>
 <div id="toast" style="opacity:0"></div>
 
@@ -684,24 +728,26 @@ $('seas').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!
 
 
 // ---------- 소리: 바람·발소리와 산마다 다른 산새 ----------
+const VOL={amb:1,call:1,step:1},VOLK={amb:1,call:1,step:1};try{const v=JSON.parse(localStorage.getItem('sanja_vol')||'{}');for(const k in VOL)if(typeof v[k]==='number')VOL[k]=Math.max(0,Math.min(1,v[k]))}catch(e){}
 const S={ctx:null,muted:false,windG:null,master:null,birdRate:.3};
 function audioInit(){
   if(S.ctx){if(S.ctx.state==='suspended')S.ctx.resume();return}
   try{const A=new (window.AudioContext||window.webkitAudioContext)();S.ctx=A;
-    S.master=A.createGain();S.master.gain.value=.9;S.master.connect(A.destination);
+    S.master=A.createGain();S.master.gain.value=.9;S.master.connect(A.destination);S.bus={};for(const k of['amb','call','step']){const g=A.createGain();g.gain.value=VOL[k]*VOLK[k];g.connect(S.master);S.bus[k]=g}
     const len=A.sampleRate*3,buf=A.createBuffer(1,len,A.sampleRate),d=buf.getChannelData(0);let last=0;
     for(let i=0;i<len;i++){last=(last+.02*(Math.random()*2-1))/1.02;d[i]=last*3.5}S.noise=buf;
     const src=A.createBufferSource();src.buffer=buf;src.loop=true;const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;
     S.windG=A.createGain();S.windG.gain.value=0;const lfo=A.createOscillator(),lg=A.createGain();lfo.frequency.value=.13;lg.gain.value=.12;lfo.connect(lg);lg.connect(S.windG.gain);lfo.start();
-    src.connect(lp);lp.connect(S.windG);S.windG.connect(S.master);src.start();S.windSrc=src;setWind(.2);loadSounds()}catch(e){S.ctx=null}
+    src.connect(lp);lp.connect(S.windG);S.windG.connect(S.bus.amb);src.start();S.windSrc=src;setWind(.2);loadSounds()}catch(e){S.ctx=null}
 }
 // 실제 녹음 파일이 sounds/manifest.json에 등록돼 있으면 그것을 쓰고, 없으면 합성음으로 대신한다
 const BUF={};
 async function loadSounds(){try{const r=await fetch('sounds/manifest.json');if(!r.ok)return;const m=await r.json();
   await Promise.all(Object.keys(m).map(async id=>{try{const ab=await(await fetch('sounds/'+String(m[id]).replace(/[^\w.\-]/g,''))).arrayBuffer();BUF[id]=await S.ctx.decodeAudioData(ab)}catch(e){}}));
-  S.g={};for(const id of['forest','stream'])if(BUF[id]){const q=S.ctx.createBufferSource(),g=S.ctx.createGain();q.buffer=BUF[id];q.loop=true;g.gain.value=0;q.connect(g);g.connect(S.master);q.start();S.g[id]=g}
+  S.g={};for(const id of['forest','stream'])if(BUF[id]){const q=S.ctx.createBufferSource(),g=S.ctx.createGain();q.buffer=BUF[id];q.loop=true;g.gain.value=0;q.connect(g);g.connect(S.bus.amb);q.start();S.g[id]=g}
   if(BUF.wind&&S.windSrc){try{S.windSrc.stop()}catch(e){}const s=S.ctx.createBufferSource();s.buffer=BUF.wind;s.loop=true;const wg=S.ctx.createGain();wg.gain.value=2.2;s.connect(wg);wg.connect(S.windG);s.start();S.windSrc=s}}catch(e){}}
-function call(id,vol=.6){if(!S.ctx||S.muted)return;if(BUF[id]){const s=S.ctx.createBufferSource(),g=S.ctx.createGain();s.buffer=BUF[id];g.gain.value=vol;s.connect(g);g.connect(S.master);s.start();return}if(CALL[id])CALL[id]()}
+function call(id,vol=.6){if(!S.ctx||S.muted)return;const m0=S.master;S.master=S.bus?S.bus.call:m0;try{call0(id,vol)}finally{S.master=m0}}
+function call0(id,vol){if(BUF[id]){const s=S.ctx.createBufferSource(),g=S.ctx.createGain();s.buffer=BUF[id];g.gain.value=vol;s.connect(g);g.connect(S.master);s.start();return}if(CALL[id])CALL[id]()}
 function knock(n,gap,f,v){const A=S.ctx,t=A.currentTime;for(let i=0;i<n;i++){const s=A.createBufferSource(),b=A.createBiquadFilter(),g=A.createGain(),u=t+i*gap;s.buffer=S.noise;b.type='bandpass';b.frequency.value=f;b.Q.value=3;
   g.gain.setValueAtTime(v*(1-i/(n+4)),u);g.gain.exponentialRampToValueAtTime(.001,u+.03);s.connect(b);b.connect(g);g.connect(S.master);s.start(u,Math.random()*2,.04)}}
 function beds(f,w){if(!S.g)return;for(const [id,v] of [['forest',f],['stream',w]]){const g=S.g[id];if(g&&Math.abs(v-(g._v||0))>.03){g._v=v;g.gain.setTargetAtTime(v,S.ctx.currentTime,.8)}}}
@@ -728,7 +774,8 @@ const CALL={
   warbler(){const t=S.ctx.currentTime;tone('sine',1500,1750,t,.8,.05);[[2600,.85],[3300,.95],[2300,1.05]].forEach(([f,d])=>tone('sine',f,f*.95,t+d,.11,.06))},
   bulbul(){const t=S.ctx.currentTime;[0,.22,.44].forEach(d=>tone('triangle',3300,2300,t+d,.16,.045))}
 };
-function step(){if(!S.ctx||S.muted)return;{const id0=me.s==='winter'?'step_snow':{jiri:'step_soil',seorak:'step_rock',halla:'step_deck',palgong:'step_rock',mudeung:'step_soil'}[me.k],vs=[id0,id0+'2',id0+'3'].filter(v=>BUF[v]),id=vs[Math.floor(Math.random()*vs.length)];if(id&&BUF[id]){const q=S.ctx.createBufferSource(),g=S.ctx.createGain();q.buffer=BUF[id];q.playbackRate.value=.92+Math.random()*.16;g.gain.value=.5;q.connect(g);g.connect(S.master);q.start();return}}const A=S.ctx,t=A.currentTime,src=A.createBufferSource(),bp=A.createBiquadFilter(),g=A.createGain();
+function step(){if(!S.ctx||S.muted)return;const m0=S.master;S.master=S.bus?S.bus.step:m0;try{step0()}finally{S.master=m0}}
+function step0(){{const id0=me.s==='winter'?'step_snow':{jiri:'step_soil',seorak:'step_rock',halla:'step_deck',palgong:'step_rock',mudeung:'step_soil'}[me.k],vs=[id0,id0+'2',id0+'3'].filter(v=>BUF[v]),id=vs[Math.floor(Math.random()*vs.length)];if(id&&BUF[id]){const q=S.ctx.createBufferSource(),g=S.ctx.createGain();q.buffer=BUF[id];q.playbackRate.value=.92+Math.random()*.16;g.gain.value=.5;q.connect(g);g.connect(S.master);q.start();return}}const A=S.ctx,t=A.currentTime,src=A.createBufferSource(),bp=A.createBiquadFilter(),g=A.createGain();
   src.buffer=S.noise;bp.type='bandpass';bp.frequency.value=1800+Math.random()*700;bp.Q.value=.9;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.16);src.connect(bp);bp.connect(g);g.connect(S.master);src.start(t,Math.random()*2,.18)}
 function pop(){if(!S.ctx||S.muted)return;const t=S.ctx.currentTime;tone('sine',520,880,t,.18,.08)}
@@ -1095,11 +1142,11 @@ $('enter').onclick=()=>{
   st.ed=0;$('intro').classList.remove('ed');show('avEd',0);st.topped=0;
   LS.set('sanja',{nick:me.nick,auto:1,av:me.av.join('.'),k:me.k});
   audioInit();setPlayerLook();placeP();loadStamps();drawHud();st.mode='walk';st.enter=performance.now();st.restMs=0;st.said={};st.act='';st.wind=-1;
-  show('intro',0);show('hud',1);show('acts',1);show(coarse?'joy':'keys',1);drawActs();lobbySet();joinRoom(me.k);hit('enter');
+  show('intro',0);show('hud',1);show('acts',1);show(coarse?'joy':'keys',1);drawActs();lobbySet();joinRoom(me.k);hit('enter');clearTimeout(st.tipT);st.tipT=setTimeout(()=>{let seen=0;try{seen=localStorage.getItem('sanja_tip')}catch(_){}if(st.mode==='walk'&&!st.goUsed&&!seen)toast('가고 싶은 곳을 눌러 보세요','길을 누르면 그곳까지 걸어가요.')},12000);
   if(me.fresh){toast(`오늘부터 당신은 ${me.nick}입니다`,`산에서 부를 이름이 생겼어요. ${cur.name}의 ${SN[me.s]}에 오신 걸 환영해요.`);me.fresh=0}else toast(`${me.nick} 님, ${cur.name}의 ${SN[me.s]}에 오신 걸 환영해요`,cur.notes[me.s]);
 };
 setInterval(()=>{if(st.mode==='intro'||!$('summit').classList.contains('hide')||document.hidden)return;const i=pickCheer();st.say=i;if(st.mode==='rest')toast(CHEERS[i]);else if(!P.bub)bubble(P,CHEERS[i])},42000);
-$('home').onclick=()=>{toast(CHEER.down[7+Math.floor(Math.random()*8)]);st.mode='intro';['hud','acts','joy','keys','ctx','rest','summit','shop','dex'].forEach(i=>show(i,0));show('intro',1);joinRoom(me.k);lobbySet();setWind(.12);beds(0,0);
+$('home').onclick=()=>{toast(CHEER.down[7+Math.floor(Math.random()*8)]);st.mode='intro';['hud','acts','joy','keys','ctx','rest','summit','shop','dex','mapp','setp','stopGo'].forEach(i=>show(i,0));st.go=null;st.goOn=false;show('intro',1);joinRoom(me.k);lobbySet();setWind(.12);beds(0,0);
   placeIntro();st.act='';drawPicks(lobbyCounts())};
 $('shopX').onclick=()=>show('shop',0);
 
@@ -1115,9 +1162,9 @@ $('joy').addEventListener('pointerup',endJoy);$('joy').addEventListener('pointer
 function moveJoy(e){const r=$('joy').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R0=r.width/2-14;let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);if(d>R0){dx*=R0/d;dy*=R0/d}
   joy.x=dx/R0;joy.y=-dy/R0;$('knob').style.transform=`translate(${dx}px,${dy}px)`;audioInit()}
 const drag={id:null,x:0,y:0};
-$('c').addEventListener('pointerdown',e=>{drag.id=e.pointerId;drag.x=e.clientX;drag.y=e.clientY;$('c').setPointerCapture(e.pointerId)});
+$('c').addEventListener('pointerdown',e=>{drag.id=e.pointerId;drag.x=e.clientX;drag.y=e.clientY;drag.sx=e.clientX;drag.sy=e.clientY;drag.t0=performance.now();$('c').setPointerCapture(e.pointerId)});
 $('c').addEventListener('pointermove',e=>{if(e.pointerId!==drag.id)return;st.cy-=(e.clientX-drag.x)*.006;st.cp=Math.max(.12,Math.min(1.1,st.cp+(e.clientY-drag.y)*.004));drag.x=e.clientX;drag.y=e.clientY;st.dragT=performance.now()});
-$('c').addEventListener('pointerup',()=>drag.id=null);$('c').addEventListener('pointercancel',()=>drag.id=null);
+$('c').addEventListener('pointerup',e=>{if(e.pointerId===drag.id&&performance.now()-drag.t0<450&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<10)tapGo(e);drag.id=null});$('c').addEventListener('pointercancel',()=>drag.id=null);
 $('acts').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||st.mode==='intro')return;audioInit();if(b.dataset.a==='jump'){jump();return}doAct(b.dataset.a)});
 function doAct(a){
   if(st.mode==='rest')leaveRest();
@@ -1325,14 +1372,15 @@ function tick(){
     const eo=st.ed&&wide?((446+innerWidth)/innerWidth-1)*6.5*Math.tan(cam.fov*Math.PI/360)*cam.aspect:2.6;lookT.set(px.x+(wide?-eo*Math.cos(st.cy):0),px.y+(st.ed?(wide?1.7:-.9):(wide?2:-2.4)),px.z+(wide?eo*Math.sin(st.cy):0));
   }else{
     let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,iy=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)+joy.y;
-    const mag=Math.min(1,Math.hypot(ix,iy));
-    if(mag>.12){
+    const mag=Math.min(1,Math.hypot(ix,iy));let gm=0,gx=0,gz=0;
+    if(mag>.12||st.mode!=='walk'||!$('summit').classList.contains('hide'))st.go=null;else if(st.go){const ex=st.go.x-st.x,ez=st.go.z-st.z,ed=Math.hypot(ex,ez);if(ed<.8||performance.now()-st.go.t>25000)st.go=null;else{gm=1;gx=ex/ed;gz=ez/ed}}
+    if(mag>.12||gm){
       if(st.mode==='rest')leaveRest();
-      const fx=-Math.sin(st.cy),fz=-Math.cos(st.cy),rx=-fz,rz=fx,vx=fx*iy+rx*ix,vz=fz*iy+rz*ix,vl=Math.hypot(vx,vz)||1,sp=11*mag;
+      const fx=-Math.sin(st.cy),fz=-Math.cos(st.cy),rx=-fz,rz=fx,vx=gm?gx:fx*iy+rx*ix,vz=gm?gz:fz*iy+rz*ix,vl=Math.hypot(vx,vz)||1,sp=11*(gm||mag);
       st.x=clamp(st.x+vx/vl*sp*dt);st.z=clamp(st.z+vz/vl*sp*dt);
       st.ry=Math.atan2(vx,vz);moving=true;if(st.act){st.act=''}
       st.stepAcc+=dt;if(st.stepAcc>.4){st.stepAcc=0;step()}
-      if(iy>.3&&!(st.dragT&&performance.now()-st.dragT<1500)){let df=(st.ry+Math.PI)-st.cy;df=Math.atan2(Math.sin(df),Math.cos(df));st.cy+=df*Math.min(1,dt*1.1)}
+      if((gm||iy>.3)&&!(st.dragT&&performance.now()-st.dragT<1500)){let df=(st.ry+Math.PI)-st.cy;df=Math.atan2(Math.sin(df),Math.cos(df));st.cy+=df*Math.min(1,dt*(gm?.8:1.1))}
     }
     if(st.act&&st.act!=='sit'&&Date.now()-st.actT>3000)st.act='';
     if(st.jy>0){st.jv-=22*dt;st.jy+=st.jv*dt;if(st.jy<=0){st.jy=0;st.jv=0;try{step()}catch(e){}}}P.root.position.set(st.x,st.mode==='rest'?st.rest.bench.y+1.12:H(st.x,st.z)+(st.jy||0),st.z);let dr=st.ry-P.root.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));P.root.rotation.y+=dr*Math.min(1,dt*12);
@@ -1367,11 +1415,54 @@ function tick(){
   if(st.snap!==0){cam.position.copy(camT);look.copy(lookT);st.snap=0}else{cam.position.lerp(camT,1-Math.pow(.003,dt));look.lerp(lookT,1-Math.pow(.003,dt))}cam.lookAt(look);
   if(spots.flakes){const fp=spots.flakes.geometry.attributes.position,dx=spots.drift*dt;for(let i=0;i<fp.count;i++){let y=fp.getY(i)-dt*spots.fall;if(y<0)y=80;fp.setY(i,y);let x=fp.getX(i)+dx;if(x>80)x-=160;fp.setX(i,x)}
     fp.needsUpdate=true;spots.flakes.position.set(P.root.position.x,P.root.position.y-20,P.root.position.z)}
-  wildTick(dt,t);
+  wildTick(dt,t);goTick(t);
   for(const l of spots.labels){const dl=cam.position.distanceTo(l.position);l.visible=dl>30&&dl<120}
   R.render(scene,cam);requestAnimationFrame(tick);
 }
 if(document.fonts&&document.fonts.load){Promise.all([document.fonts.load('800 60px "Gothic A1"'),document.fonts.load('60px "Song Myung"')]).then(()=>{if(st.mode==='intro')rebuild()}).catch(()=>{})}
+// ---------- v20: 눌러서 이동 · 지도 · 설정 ----------
+function pickGround(cx,cy){const r=$('c').getBoundingClientRect(),o=cam.position,d=new THREE.Vector3((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height)*2+1,.5).unproject(cam).sub(o).normalize();let t0=0;
+  for(let t=1;t<300;t+=1.5){if(o.y+d.y*t<=H(o.x+d.x*t,o.z+d.z*t)){let a=t0,b=t;for(let i=0;i<9;i++){const m=(a+b)/2;if(o.y+d.y*m<=H(o.x+d.x*m,o.z+d.z*m))b=m;else a=m}return{x:o.x+d.x*b,z:o.z+d.z*b}}t0=t}return null}
+function tapGo(e){if(st.mode!=='walk'||!$('summit').classList.contains('hide'))return;const g=pickGround(e.clientX,e.clientY);if(!g)return;if(Math.abs(g.x)>248||Math.abs(g.z)>248||Math.hypot(g.x-st.x,g.z-st.z)>150){toast('조금 더 가까운 곳을 눌러 주세요');return}
+  audioInit();st.go={x:g.x,z:g.z,t:performance.now()};st.goUsed=1;try{localStorage.setItem('sanja_tip','1')}catch(_){}}
+function goRing(){if(!st.ring){const g=new THREE.RingGeometry(.85,1.2,30);g.rotateX(-Math.PI/2);st.ring=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xF8D835,transparent:true,opacity:.9,depthTest:false}));st.ring.renderOrder=9}if(st.ring.parent!==scene)scene.add(st.ring);return st.ring}
+function goTick(t){const on=!!st.go&&st.mode==='walk';if(st.goOn!==on){st.goOn=on;show('stopGo',on)}if(!on){if(st.ring)st.ring.visible=false;return}const r=goRing(),s=1+Math.sin(t*5)*.12;r.visible=true;r.position.set(st.go.x,H(st.go.x,st.go.z)+.25,st.go.z);r.scale.set(s,1,s)}
+$('stopGo').onclick=()=>{st.go=null};
+
+// 지도
+const MAPC={};
+function mapBase(){const key=me.k+me.s;if(MAPC.key===key)return MAPC.cv;const N=125,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),im=g.createImageData(N,N),hs=new Float32Array((N+1)*(N+1));let lo=1e9,hi=-1e9;
+  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const v=H(-250+i*500/N,-250+j*500/N);hs[j*(N+1)+i]=v;if(v<lo)lo=v;if(v>hi)hi=v}
+  const pal={spring:[[150,184,124],[198,206,150],[228,222,198]],summer:[[104,156,98],[152,180,112],[216,210,180]],autumn:[[178,150,90],[206,160,100],[228,214,188]],winter:[[190,202,210],[224,231,236],[250,250,250]]}[me.s]||[[150,184,124],[198,206,150],[228,222,198]];
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const v=hs[j*(N+1)+i],u=(v-lo)/Math.max(1,hi-lo),a=u<.55?pal[0]:pal[1],b=u<.55?pal[1]:pal[2],f=u<.55?u/.55:(u-.55)/.45,sh=1+Math.max(-.3,Math.min(.3,((v-hs[j*(N+1)+i+1])+(v-hs[(j+1)*(N+1)+i]))*.05)),q=(j*N+i)*4;
+    for(let c=0;c<3;c++)im.data[q+c]=Math.max(0,Math.min(255,(a[c]+(b[c]-a[c])*f)*sh));im.data[q+3]=255}
+  g.putImageData(im,0,0);MAPC.key=key;MAPC.cv=cv;MAPC.tr=curve.getSpacedPoints(160);return cv}
+function drawMap(){const cv=$('mapC'),W=cv.clientWidth||300,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(W*dpr)){cv.width=cv.height=Math.round(W*dpr)}const g=cv.getContext('2d'),base=mapBase(),k=cv.width/500,X=x=>(x+250)*k,u=dpr;
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(base,0,0,cv.width,cv.height);g.lineJoin=g.lineCap='round';
+  if(cur.stream){g.strokeStyle='rgba(70,140,200,.85)';g.lineWidth=2.2*u;g.beginPath();cur.stream.forEach((q,i)=>i?g.lineTo(X(q[0]),X(q[1])):g.moveTo(X(q[0]),X(q[1])));g.stroke()}
+  const tr=MAPC.tr;for(const [c,w] of [['rgba(20,24,26,.55)',5],['#fff',2.6]]){g.strokeStyle=c;g.lineWidth=w*u;g.beginPath();tr.forEach((p,i)=>i?g.lineTo(X(p.x),X(p.z)):g.moveTo(X(p.x),X(p.z)));g.stroke()}
+  g.font=`700 ${11*u}px "Gothic A1",system-ui,sans-serif`;g.textBaseline='middle';
+  const used=[],ps=spots.pois.map(p=>({p,x:X(p.at.x),y:X(p.at.z)})),hit=(r)=>r[0]<2*u||r[1]<2*u||r[2]>cv.width-2*u||r[3]>cv.height-2*u||used.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);
+  for(const o of ps){const p=o.p,got=p.t==='start'||stamps.has(p.id),top=p.t==='peak';g.beginPath();g.arc(o.x,o.y,(top?5.5:4)*u,0,7);g.fillStyle=got?'#F8D835':'#fff';g.fill();g.lineWidth=1.6*u;g.strokeStyle='#14181a';g.stroke();used.push([o.x-6*u,o.y-6*u,o.x+6*u,o.y+6*u])}
+  for(const o of [...ps].sort((a,b)=>(b.p.t==='peak')-(a.p.t==='peak')||(b.p.t==='start')-(a.p.t==='start'))){const n=o.p.n,tw=g.measureText(n).width,hh=7*u;
+    for(const [dx,dy] of [[8*u,0],[-8*u-tw,0],[-tw/2,-14*u],[-tw/2,14*u],[8*u,-12*u],[8*u,12*u],[-8*u-tw,-12*u],[-8*u-tw,12*u],[-tw/2,-26*u],[-tw/2,26*u]]){const tx=o.x+dx,ty=o.y+dy,r=[tx-2*u,ty-hh,tx+tw+2*u,ty+hh];if(hit(r))continue;used.push(r);g.lineWidth=3*u;g.strokeStyle='rgba(255,255,255,.92)';g.strokeText(n,tx,ty);g.fillStyle='#14181a';g.fillText(n,tx,ty);break}}
+  others.forEach(o=>{g.beginPath();g.arc(X(o.d.x),X(o.d.z),3.4*u,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=1.4*u;g.strokeStyle='#2a6fd6';g.stroke()});
+  if(st.go){g.beginPath();g.arc(X(st.go.x),X(st.go.z),5*u,0,7);g.lineWidth=2*u;g.strokeStyle='#F8D835';g.stroke()}
+  const mx=X(st.x),my=X(st.z);g.save();g.translate(mx,my);g.rotate(Math.atan2(Math.sin(st.ry),-Math.cos(st.ry)));g.beginPath();g.moveTo(0,-9*u);g.lineTo(6*u,6*u);g.lineTo(0,3*u);g.lineTo(-6*u,6*u);g.closePath();g.fillStyle='#e5432d';g.fill();g.lineWidth=1.8*u;g.strokeStyle='#fff';g.stroke();g.restore();
+  let bi=0,bd=1e9;tr.forEach((p,i)=>{const d=Math.hypot(p.x-st.x,p.z-st.z);if(d<bd){bd=d;bi=i}});const left=Math.round((1-bi/(tr.length-1))*100);
+  $('mapInfo').textContent=bd>40?'탐방로에서 벗어났어요\n흰색 길로 돌아와 주세요':left<=2?`${cur.peak} 정상에\n거의 다 왔어요`:`${cur.peak}까지\n${left}% 남았어요`;
+  $('mapWho').textContent=others.size?`빨간 화살표는 나, 흰 점은 함께 걷는 ${others.size}명이에요`:'빨간 화살표는 나예요'}
+function openMap(on){show('mapp',on);clearInterval(MAPC.iv);if(on){show('setp',0);$('mapT').textContent=`${cur.park} 지도`;drawMap();MAPC.iv=setInterval(()=>{if($('mapp').classList.contains('hide')||st.mode==='intro'){clearInterval(MAPC.iv);return}drawMap()},500)}}
+$('mapB').onclick=()=>openMap($('mapp').classList.contains('hide'));$('mapX').onclick=()=>openMap(0);
+
+// 설정
+function volSave(){try{localStorage.setItem('sanja_vol',JSON.stringify(VOL))}catch(_){}}
+function volUI(){for(const k of['amb','call','step']){const e=$('v_'+k);e.value=Math.round(VOL[k]*100);$('n_'+k).textContent=e.value+'%'}}
+for(const k of['amb','call','step'])$('v_'+k).addEventListener('input',e=>{audioInit();VOL[k]=Math.max(0,Math.min(1,e.target.value/100));$('n_'+k).textContent=Math.round(VOL[k]*100)+'%';if(S.bus)S.bus[k].gain.setTargetAtTime(VOL[k]*VOLK[k],S.ctx.currentTime,.05);volSave()});
+$('v_call').addEventListener('change',()=>{try{call(pickBird())}catch(_){}});$('v_step').addEventListener('change',()=>{try{step()}catch(_){}});
+function pickBird(){return ['tit','tit2','cuckoo','bulbul'].find(k=>BUF[k])||'tit'}
+$('setB').onclick=()=>{const on=$('setp').classList.contains('hide');show('setp',on);if(on){openMap(0);volUI()}};$('setX').onclick=()=>show('setp',0);$('setX2').onclick=()=>show('setp',0);
+
 tick();
 }
 </script>
