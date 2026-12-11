@@ -997,7 +997,7 @@ function nameTag(h,nick){if(h.tag)h.root.remove(h.tag);h.tag=labelSprite(`${nick
 let P=makeHiker(me.av);scene.add(P.root);
 const st={mode:'intro',x:0,z:0,ry:0,act:'',actT:0,cy:0,cp:.42,enter:0,restMs:0,restStart:0,stepAcc:0,said:{},sh:null,wind:-1};
 function setPlayerLook(){const pos=P.root.position.clone(),ry=P.root.rotation.y;scene.remove(P.root);P=makeHiker(me.av);P.root.position.copy(pos);P.root.rotation.y=ry;scene.add(P.root);nameTag(P,me.nick);restLegs(null)}
-function placeP(){const p=spots.start;st.x=p.x;st.z=p.z;const tg=curve.getTangentAt(0);st.ry=Math.atan2(tg.x,tg.z);st.cy=st.ry+Math.PI;st.cp=.42;P.root.position.set(st.x,H(st.x,st.z),st.z);P.root.rotation.y=st.ry}
+function placeP(){const p=spots.start,tg=curve.getTangentAt(0),tl=Math.hypot(tg.x,tg.z)||1,sa=(Math.random()-.5)*3.4,sf=Math.random()*3.2;st.x=p.x+(-tg.z/tl)*sa+(tg.x/tl)*sf;st.z=p.z+(tg.x/tl)*sa+(tg.z/tl)*sf;st.ry=Math.atan2(tg.x,tg.z);st.cy=st.ry+Math.PI;st.cp=.42;P.root.position.set(st.x,H(st.x,st.z),st.z);P.root.rotation.y=st.ry}
 function placeIntro(){const s=spots.stone,tg=curve.getTangentAt(1),sd=V(-tg.z,0,tg.x).normalize();st.x=s.x+sd.x*3.2-tg.x*2.4;st.z=s.z+sd.z*3.2-tg.z*2.4;st.ry=Math.atan2(-tg.x,-tg.z);P.root.position.set(st.x,H(st.x,st.z),st.z);P.root.rotation.y=st.ry}
 build(me.k);placeIntro();setPlayerLook();
 
@@ -1039,7 +1039,7 @@ let joining=false,joinN=0,joinT=null;
 function rejoinSoon(ms){clearTimeout(joinT);joinT=setTimeout(()=>{if(lobby&&!ROOM&&!joining&&st.mode!=='intro'&&!document.hidden)joinRoom(me.k)},ms||Math.min(60000,4000*Math.pow(2,joinN++)))}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&lobby&&!ROOM&&st.mode!=='intro'){joinN=0;rejoinSoon(600)}});
 let lastSent='',lastT=0;
-function sendPres(force){if(!ROOM)return;const now=performance.now();if(now-lastT<(force?Math.min(NETGAP,400):NETGAP))return;
+function sendPres(force){if(!ROOM)return;const now=performance.now();if(now-lastT<(force?Math.min(NETGAP,250):NETGAP))return;
   const d={nick:me.nick,av:me.av.join('.'),say:st.say||0,x:+st.x.toFixed(2),z:+st.z.toFixed(2),ry:+st.ry.toFixed(2),a:st.act,at:st.actT};const s=JSON.stringify(d);if(s===lastSent&&!force)return;
   lastSent=s;lastT=now;ROOM.presence(d).catch(()=>{})}
 // ---------- 쇼핑몰(깃허브) 주소용: 방명록·함께 걷기 서버(Supabase) ----------
@@ -1070,7 +1070,7 @@ async function sbInit(){
       async set(o){const{error}=await sb.rpc('sanja_sign',{p_uid:uid,p_nick:o.nick,p_av:o.av,p_msg:o.msg,p_mountain:o.mountain,p_season:o.season,p_stamps:o.stamps,p_flags:o.flags,p_walk:o.walkSec,p_rest:o.restSec});if(error)throw error}}}};
   return{lobbyA,DBA,uid}}
 (async()=>{try{lobby=await claude.use('room')}catch(e){lobby=null}
-  if(!lobby&&!window.claude&&!window.__noNet){try{const a=await sbInit();lobby=a.lobbyA;DB=a.DBA;UID=a.uid;NETK=1.6;NETFAR=45;NETGAP=1500}catch(e){lobby=null}}
+  if(!lobby&&!window.claude&&!window.__noNet){try{const a=await sbInit();lobby=a.lobbyA;DB=a.DBA;UID=a.uid;NETK=1.6;NETFAR=45;NETGAP=650}catch(e){lobby=null}}
   if(!lobby)return;try{lobby.onPeers(()=>{if(st.mode==='intro')drawPicks(lobbyCounts())},()=>{})}catch(e){}
   if(st.mode!=='intro'){lobbySet();joinRoom(me.k)}})();
 
@@ -1347,7 +1347,7 @@ function tick(){
   }
   // 다른 방문자 보간
   others.forEach(o=>{const d=o.d,h=o.h,p=h.root.position,ty=H(d.x,d.z),dx=d.x-p.x,dz=d.z-p.z,far=Math.hypot(dx,dz);
-    if(far>NETFAR)p.set(d.x,ty,d.z);else{p.x+=dx*Math.min(1,dt*NETK);p.z+=dz*Math.min(1,dt*NETK);p.y=H(p.x,p.z)}
+    if(far>NETFAR)p.set(d.x,ty,d.z);else{const nf=NETK>=8?Math.min(1,dt*8):far>.01?Math.min(1,Math.max(far/.7,3)*dt/far):1;p.x+=dx*nf;p.z+=dz*nf;p.y=H(p.x,p.z)}
     let dr=d.ry-h.root.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));h.root.rotation.y+=dr*Math.min(1,dt*10);
     const act=d.a&&(d.a==='sit'||Date.now()-d.at<3000)?d.a:'';pose(h,act,t+p.x,far>.15)});
   [P,...[...others.values()].map(o=>o.h),...(spots.wild||[]).filter(c=>c.root)].forEach(h=>{if(h.bub&&performance.now()-h.bubT>3500){h.root.remove(h.bub);h.bub=null}});
