@@ -1255,7 +1255,7 @@ $('form').addEventListener('submit',async e=>{
   const now=Date.now(),dd=new Date(),month=dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0');
   try{const ref=DB.doc('summits/'+UID),old=await ref.get(),peaks=new Set((old.exists&&old.data().peaks)||[]);peaks.add(me.k);
     await ref.set({nick:me.nick,av:me.av.join('.'),msg:note,mountain:me.k,season:me.s,stamps:poiN(),flags:flagN(),at:now,walkSec:Math.round((performance.now()-st.enter)/1000),restSec:Math.round(st.restMs/1000),peaks:[...peaks]});
-    m.textContent='인증 완료! 정상 방명록에 남았어요.\n인증 카드를 찍어 인스타그램에 올리면\n이달 추첨에 들어가요.';
+    m.textContent='인증 완료! 정상 방명록에 남았어요.\n인증 카드를 저장해\n인스타그램에 #산자 로 올리면\n이달 추첨에 들어가요.';
     if(peaks.size===3)toast('지리산·설악산·한라산 세 곳을 모두 올랐어요');loadGB();
   }catch(err){const em=String(err&&err.message||'');m.textContent=/blocked/.test(em)?'이 글은 방명록에 올릴 수 없어요.\n다른 말로 남겨 주세요.':/too fast|busy/.test(em)?'잠시 뒤 다시 눌러 주세요.':'저장하지 못했어요. 잠시 후 다시 시도해 주세요.'}
   $('send').disabled=false;
