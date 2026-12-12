@@ -1118,7 +1118,7 @@ function drawHud(){$('hName').textContent=`${cur.park} · ${SN[me.s]}`;$('stp').
 // ---------- 다른 방문자 (room) ----------
 let lobby=null,ROOM=null;const others=new Map();
 const clean=p=>{const o=p&&typeof p==='object'?p:{};const n=v=>Number.isFinite(+v)?+v:0;
-  return{nick:String(o.nick||'').slice(0,10),av:(parseAv(o.av)||[0,0,1,1,0,0,0,1,0]).join('.'),say:Math.max(0,Math.min(CHEERS.length-1,Math.round(n(o.say)))),x:Math.max(-250,Math.min(250,n(o.x))),z:Math.max(-250,Math.min(250,n(o.z))),ry:n(o.ry),a:['bow','sit','cheer','talk'].includes(o.a)?o.a:'',at:n(o.at),j:n(o.j),c:Math.max(0,Math.min(5,Math.round(n(o.c)))),m:MT[o.m]?o.m:''}};
+  return{nick:String(o.nick||'').slice(0,10),av:(parseAv(o.av)||[0,0,1,1,0,0,0,1,0]).join('.'),say:Math.max(0,Math.min(CHEERS.length-1,Math.round(n(o.say)))),x:Math.max(-250,Math.min(250,n(o.x))),z:Math.max(-250,Math.min(250,n(o.z))),ry:n(o.ry),a:['bow','sit','cheer','talk'].includes(o.a)?o.a:'',at:n(o.at),j:n(o.j),c:Math.max(0,Math.min(24,Math.round(n(o.c)))),m:MT[o.m]?o.m:''}};
 function lobbyCounts(){const c={};if(!lobby)return c;try{for(const p of lobby.peers()){const m=p.presence&&p.presence.m;if(MT[m])c[m]=(c[m]||0)+1}}catch(e){}return c}
 function lobbySet(){if(lobby)lobby.presence({m:st.mode==='intro'?null:me.k}).catch(()=>{})}
 function clearOthers(){others.forEach(o=>scene.remove(o.h.root));others.clear()}
@@ -1652,32 +1652,78 @@ $('clQuit').onclick=()=>clQuit();
 
 // ---------- v22: 산지킴이 — 길에서 줍고, 되가져오면 깃대종 카드가 열려요 ----------
 const KP_T=[
-  {n:12, id:'otter', park:'무등산',name:'수달',k:'mudeung',col:'#6b4a34',d:'맑은 계곡과 하천에 살아요. 물갈퀴가 있어 헤엄을 잘 쳐요'},
-  {n:48, id:'marten',park:'팔공산',name:'담비',k:'palgong',col:'#e0a93a',d:'노란 몸에 검은 얼굴과 꼬리. 나무를 잘 타는 숲의 사냥꾼이에요'},
-  {n:120,id:'bfly',  park:'한라산',name:'산굴뚝나비',k:'halla',col:'#4a372a',d:'한라산 높은 풀밭에 살아요. 날개에 뱀눈 무늬와 흰 띠가 있어요'},
-  {n:204,id:'goral', park:'설악산',name:'산양',k:'seorak',col:'#8f877a',d:'원통형 뿔 두 개와 목의 흰 반점. 가파른 바위를 잘 올라요'},
-  {n:300,id:'bear',  park:'지리산',name:'반달가슴곰',k:'jiri',col:'#1c1a19',d:'앞가슴에 V자 흰 반달무늬가 있어요'}];
-const KP_CAP=12,KP={total:0,bag:[],items:[],grp:null,near:null,climb:0,thumbs:{}};
-{const s=LS.get('sanja_keep',{});KP.total=Math.max(0,Math.min(99999,+s.total||0));me.cos=Math.max(0,Math.min(5,+s.cos||0));KP.bag=Array.isArray(s.bag)?s.bag.filter(k=>CL_NAME[k]).slice(0,KP_CAP):[];if(me.cos&&KP.total<KP_T[me.cos-1].n)me.cos=0}
-const kpSave=()=>LS.set('sanja_keep',{total:KP.total,cos:me.cos||0,bag:KP.bag});
+  {n:12,id:'otter',park:'무등산',name:'수달',col:'#6b4a34',d:'맑은 계곡과 하천에 살아요. 물갈퀴가 있어 헤엄을 잘 쳐요'},
+  {n:30,id:'duck',park:'경주',name:'원앙',col:'#d9822b',d:'수컷 깃이 화려해요. 계곡과 저수지에 살아요'},
+  {n:48,id:'marten',park:'팔공산',name:'담비',col:'#e0a93a',d:'노란 몸에 검은 얼굴과 꼬리. 나무를 잘 타는 숲의 사냥꾼이에요'},
+  {n:72,id:'wpecker',park:'북한산',name:'오색딱다구리',col:'#c8281e',d:'검고 흰 깃에 붉은 배. 부리로 나무를 두드려요'},
+  {n:96,id:'bfly',park:'한라산',name:'산굴뚝나비',col:'#4a372a',d:'한라산 높은 풀밭에 살아요. 날개에 뱀눈 무늬와 흰 띠가 있어요'},
+  {n:126,id:'toad',park:'치악산',name:'물두꺼비',col:'#5b5a34',d:'깊은 산 맑은 계곡에 사는 우리나라 고유종이에요'},
+  {n:156,id:'fsq',park:'속리산',name:'하늘다람쥐',col:'#8b7a68',d:'날개막을 펴고 나무 사이를 날아요'},
+  {n:192,id:'goral',park:'설악산',name:'산양',col:'#8f877a',d:'원통형 뿔 두 개와 목의 흰 반점. 가파른 바위를 잘 올라요'},
+  {n:228,id:'kfisher',park:'계룡산',name:'호반새',col:'#c8552a',d:'부리와 다리가 선명한 붉은색인 여름 철새예요'},
+  {n:264,id:'jewel',park:'내장산',name:'비단벌레',col:'#1f8a4c',d:'초록빛으로 반짝이는 몸에 붉은 줄무늬가 둘 있어요'},
+  {n:300,id:'minnow',park:'덕유산',name:'금강모치',col:'#e8862e',d:'맑은 계곡물에 살아요. 몸 옆에 주황색 띠가 있어요'},
+  {n:336,id:'hawkowl',park:'주왕산',name:'솔부엉이',col:'#4a3526',d:'노란 눈이 선명해요. 초여름에 찾아와요'},
+  {n:378,id:'lizard',park:'태안해안',name:'표범장지뱀',col:'#b59a6a',d:'바닷가 모래언덕에 살아요. 온몸에 표범 무늬가 있어요'},
+  {n:420,id:'turtle',park:'월출산',name:'남생이',col:'#4a4a32',d:'얼굴 옆에 노란 무늬가 있는 토종 민물 거북이에요'},
+  {n:462,id:'loach',park:'변산반도',name:'부안종개',col:'#d9c48a',d:'변산의 맑은 물에만 사는 우리나라 고유종이에요'},
+  {n:510,id:'newt',park:'금정산',name:'고리도롱뇽',col:'#5a4632',d:'계곡과 습지에 사는 우리나라 고유종이에요'},
+  {n:558,id:'lenok',park:'태백산',name:'열목어',col:'#8a7a4a',d:'차고 맑은 물에 사는 연어과 물고기예요'},
+  {n:612,id:'pitta',park:'한려해상',name:'팔색조',col:'#3f9a4a',d:'여러 빛깔 깃을 가진 여름 철새예요'},
+  {n:666,id:'cat',park:'가야산',name:'삵',col:'#b08a52',d:'황갈색 몸에 검은 점무늬, 이마에 세로 줄무늬가 있어요'},
+  {n:720,id:'goral2',park:'월악산',name:'산양',col:'#5f5147',d:'설악산과 함께 산양이 깃대종이에요. 바위 능선에 살아요'},
+  {n:780,id:'porpoise',park:'다도해해상',name:'상괭이',col:'#9aa4ad',d:'등지느러미가 없는 작은 고래예요'},
+  {n:846,id:'owl',park:'오대산',name:'긴점박이올빼미',col:'#b7a58a',d:'가슴에 긴 세로 줄무늬가 있어요. 오래된 숲에 살아요'},
+  {n:918,id:'fox',park:'소백산',name:'여우',col:'#d9692a',d:'적갈색 털에 다리 끝과 귀 끝이 검어요'},
+  {n:1008,id:'bear',park:'지리산',name:'반달가슴곰',col:'#1c1a19',d:'앞가슴에 V자 흰 반달무늬가 있어요. 산지킴이의 마지막 카드예요'}];
+const KP_CAP=18,KP_OLD=['otter','marten','bfly','goral','bear'],KP={total:0,bag:[],items:[],grp:null,near:null,climb:0,thumbs:{}};
+{const s=LS.get('sanja_keep',{});KP.total=Math.max(0,Math.min(99999,+s.total||0));{const id=s.cid||KP_OLD[(+s.cos||0)-1];me.cos=id?KP_T.findIndex(t=>t.id===id)+1:0}KP.bag=Array.isArray(s.bag)?s.bag.filter(k=>CL_NAME[k]).slice(0,KP_CAP):[];if(me.cos&&KP.total<KP_T[me.cos-1].n)me.cos=0}
+const kpSave=()=>LS.set('sanja_keep',{total:KP.total,cid:me.cos?KP_T[me.cos-1].id:'',bag:KP.bag});
 const kpOpen=()=>KP_T.filter(t=>KP.total>=t.n).length,kpNext=()=>KP_T.find(t=>KP.total<t.n)||null;
 // 의상
-function costume(h,c){const T=h.torso,S=(r,w,hh)=>new THREE.SphereGeometry(r,w||10,hh||8),B=(w,hh,d)=>new THREE.BoxGeometry(w,hh,d),Cy=(a,b,hh,n)=>new THREE.CylinderGeometry(a,b,hh,n||8),add=(par,geo,col,x,y,z)=>{const m=new THREE.Mesh(geo,mat(col));m.position.set(x,y,z);par.add(m);return m};
+function costume(h,c){const id=(KP_T[c-1]||{}).id,T=h.torso,S=(r,w,hh)=>new THREE.SphereGeometry(r,w||10,hh||8),B=(w,hh,d)=>new THREE.BoxGeometry(w,hh,d),Cy=(a,b,hh,n)=>new THREE.CylinderGeometry(a,b,hh,n||8),add=(par,geo,col,x,y,z)=>{const m=new THREE.Mesh(geo,mat(col));m.position.set(x,y,z);par.add(m);return m};
   const suit=(body,limb,belly,head)=>{add(T,Cy(.6,.67,1.44),body,0,.7,0);const b=add(T,S(.42),belly,0,.62,.4);b.scale.set(1,1.2,.6);
     h.arms.forEach(pv=>{add(pv,B(.3,1,.3),limb,0,-.47,0);add(pv,S(.17,8,6),limb,0,-1,0)});h.legs.forEach(pv=>{add(pv,B(.36,.9,.36),limb,0,-.42,0);add(pv,B(.38,.24,.52),limb,0,-.93,.07)});
     if(head!=null)add(T,S(.5,12,10),head,0,1.76,-.17)};
-  if(c===1){suit(0x6b4a34,0x6b4a34,0xe6d3b3,0x6b4a34);[-1,1].forEach(s=>add(T,S(.1,8,6),0x5a3d2b,s*.36,2.1,-.08));const t=add(T,Cy(.17,.06,1.1),0x5a3d2b,0,.18,-.98);t.rotation.x=-2.1}
-  else if(c===2){suit(0xe0a93a,0x3b2a20,0xf3d886,0x3b2a20);[-1,1].forEach(s=>add(T,S(.14,8,6),0x3b2a20,s*.33,2.14,-.06));const t=add(T,Cy(.14,.1,1.4),0x2e211a,0,.3,-1.1);t.rotation.x=-2.3;add(T,S(.22),0xf3d886,0,1.3,.42).scale.set(1.3,.7,.5)}
-  else if(c===3){suit(0x3a2c22,0x3a2c22,0x5a4636,null);[-1,1].forEach(s=>{const a=add(T,Cy(.018,.018,.5,5),0x1c1a19,s*.14,2.36,.08);a.rotation.z=-s*.35;add(T,S(.05,6,5),0x1c1a19,s*.23,2.6,.08)});
+  if(id==='otter'){suit(0x6b4a34,0x6b4a34,0xe6d3b3,0x6b4a34);[-1,1].forEach(s=>add(T,S(.1,8,6),0x5a3d2b,s*.36,2.1,-.08));const t=add(T,Cy(.17,.06,1.1),0x5a3d2b,0,.18,-.98);t.rotation.x=-2.1}
+  else if(id==='marten'){suit(0xe0a93a,0x3b2a20,0xf3d886,0x3b2a20);[-1,1].forEach(s=>add(T,S(.14,8,6),0x3b2a20,s*.33,2.14,-.06));const t=add(T,Cy(.14,.1,1.4),0x2e211a,0,.3,-1.1);t.rotation.x=-2.3;add(T,S(.22),0xf3d886,0,1.3,.42).scale.set(1.3,.7,.5)}
+  else if(id==='bfly'){suit(0x3a2c22,0x3a2c22,0x5a4636,null);[-1,1].forEach(s=>{const a=add(T,Cy(.018,.018,.5,5),0x1c1a19,s*.14,2.36,.08);a.rotation.z=-s*.35;add(T,S(.05,6,5),0x1c1a19,s*.23,2.6,.08)});
     const W=new THREE.Group();W.position.set(0,1.0,-.92);T.add(W);h.wings=[];
     [-1,1].forEach(s=>{const g=new THREE.Group();W.add(g);h.wings.push([g,s]);const dm=c=>new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide}),pl=(geo,col,x,y,z)=>{const m=new THREE.Mesh(geo,dm(col));m.position.set(x,y,z);g.add(m);return m};
       pl(new THREE.CircleGeometry(.95,14),0x4a372a,s*.85,.45,0).scale.set(1,1.15,1);pl(new THREE.CircleGeometry(.7,12),0x40302a,s*.66,-.5,0);
       for(const z of[-.02,.02]){const b=pl(new THREE.PlaneGeometry(.2,1.0),0xf0e8d2,s*1.1,.42,z);b.rotation.z=s*.25;
         [[1.0,.92,.17],[1.0,.0,.14],[.72,-.55,.12]].forEach(([x,y,r])=>{pl(new THREE.CircleGeometry(r,10),0x14110f,s*x,y,z*2);pl(new THREE.CircleGeometry(r*.36,8),0xffffff,s*x,y,z*3)})}})}
-  else if(c===4){suit(0x8f877a,0x5a544c,0xcfc8ba,0x8f877a);[-1,1].forEach(s=>{const hn=add(T,new THREE.ConeGeometry(.075,.4,6),0x2a2623,s*.17,2.34,-.16);hn.rotation.x=-.55;const e=add(T,B(.26,.1,.07),0x7a7368,s*.55,1.98,-.1);e.rotation.z=s*.3});
+  else if(id==='goral'||id==='goral2'){const dk=id==='goral2';suit(dk?0x5f5147:0x8f877a,dk?0x3d342e:0x5a544c,dk?0xb9ad9c:0xcfc8ba,dk?0x5f5147:0x8f877a);[-1,1].forEach(s=>{const hn=add(T,new THREE.ConeGeometry(.075,.4,6),0x2a2623,s*.17,2.34,-.16);hn.rotation.x=-.55;const e=add(T,B(.26,.1,.07),dk?0x4f433b:0x7a7368,s*.55,1.98,-.1);e.rotation.z=s*.3});
     add(T,S(.22),0xffffff,0,1.3,.42).scale.set(1.3,.75,.5);add(T,S(.12,8,6),0x3a3531,0,.12,-.9)}
-  else if(c===5){suit(0x1c1a19,0x1c1a19,0x24211f,0x1c1a19);[-1,1].forEach(s=>{add(T,S(.16,8,6),0x1c1a19,s*.34,2.15,-.06);add(T,S(.08,6,5),0x4a3a30,s*.34,2.15,.05);const v=add(T,B(.11,.62,.06),0xffffff,s*.17,1.0,.63);v.rotation.z=s*.5});add(T,S(.11,8,6),0x1c1a19,0,.15,-.9)}}
-function makeHikerC(av,c){c=c|0;const a=(av||[0,0,1,1,0,0,0,1,0]).slice();if(c&&c!==3)a[0]=12;const h=makeHiker(a);if(c)try{costume(h,c)}catch(e){}h.cos=c;return h}
+  else if(id==='bear'){suit(0x1c1a19,0x1c1a19,0x24211f,0x1c1a19);[-1,1].forEach(s=>{add(T,S(.16,8,6),0x1c1a19,s*.34,2.15,-.06);add(T,S(.08,6,5),0x4a3a30,s*.34,2.15,.05);const v=add(T,B(.11,.62,.06),0xffffff,s*.17,1.0,.63);v.rotation.z=s*.5});add(T,S(.11,8,6),0x1c1a19,0,.15,-.9)}
+  else{const ears=(k,col,x,y)=>[-1,1].forEach(q=>{const e=k==='p'?add(T,new THREE.ConeGeometry(.13,.3,5),col,q*(x||.3),y||2.24,-.1):add(T,S(.12,8,6),col,q*(x||.34),y||2.14,-.06);if(k==='p')e.rotation.z=-q*.25}),
+      beak=(col,len,r)=>{const b=add(T,new THREE.ConeGeometry(r||.09,len,7),col,0,2.08,.28+len/2);b.rotation.x=Math.PI/2;return b},
+      eyes=(col,r,pc)=>[-1,1].forEach(q=>{add(T,S(r||.1,8,6),col,q*.2,2.14,.14);add(T,S((r||.1)*.5,6,5),pc||0x14110f,q*.2,2.15,.14+(r||.1)*.75)}),
+      tail=(col,len,r0,r1,ang,y)=>{const t=add(T,Cy(r0,r1,len),col,0,(y||.25),-.62-len*.36);t.rotation.x=ang||-2.1;return t},
+      spots=(col,L,r)=>L.forEach(([x,y,z])=>add(T,S(r||.07,6,5),col,x,y,z)),
+      fins=(col)=>{const d=add(T,B(.06,.5,.5),col,0,1.25,-.72);d.rotation.x=.5;[-1,1].forEach(q=>{const f=add(T,B(.07,.5,.3),col,0,.12+q*.2,-.95);f.rotation.x=-q*.7})},
+      wing=(col)=>h.arms.forEach(pv=>add(pv,B(.1,.95,.5),col,0,-.5,-.12)),
+      SIDE=[[.56,1.1,.2],[-.56,1.1,.2],[.6,.7,0],[-.6,.7,0],[.5,.4,.3],[-.5,.4,.3],[.3,1.0,-.55],[-.3,1.0,-.55],[0,.6,-.66],[.35,.35,-.55],[-.35,.35,-.55]];
+    if(id==='duck'){suit(0x8a5a2b,0xd9822b,0xf2ead8,0x2f5d3a);beak(0xd23a2a,.26);add(T,B(.9,.09,.5),0xf5f0e2,0,1.96,-.14);[-1,1].forEach(q=>{const f=add(T,B(.07,.55,.5),0xe8922e,q*.3,1.2,-.72);f.rotation.x=.5});tail(0x4a3a2a,.5,.14,.05)}
+    else if(id==='wpecker'){suit(0x1c1a19,0x1c1a19,0xf2ead8,0x1c1a19);beak(0x6a6a6a,.34,.07);add(T,S(.2,8,6),0xc8281e,0,2.2,-.42);add(T,S(.2,8,6),0xc8281e,0,.22,.5).scale.set(1.2,.8,.5);wing(0x1c1a19);h.arms.forEach(pv=>add(pv,B(.13,.4,.4),0xf5f0e2,0,-.25,-.12));tail(0x1c1a19,.55,.14,.06)}
+    else if(id==='toad'){suit(0x5b5a34,0x5b5a34,0xd8cf9a,0x5b5a34);eyes(0x7a7848,.13);spots(0x45442a,SIDE,.08)}
+    else if(id==='fsq'){suit(0x8b7a68,0x8b7a68,0xf3efe6,0x8b7a68);ears('p',0x8b7a68,.3,2.22);h.arms.forEach(pv=>add(pv,B(.05,.95,.62),0xb7a794,0,-.5,-.28));const t=tail(0x7a6a5a,1.0,.2,.14,-2.5,.5);t.scale.set(1.5,1,.5)}
+    else if(id==='kfisher'){suit(0xc8552a,0xb5451f,0xe89a5a,0xc8552a);beak(0xd42a1e,.46,.11);wing(0xb5451f);tail(0xb5451f,.5,.14,.06);add(T,S(.12,8,6),0x6fc3e8,0,.75,-.68)}
+    else if(id==='jewel'){suit(0x1f8a4c,0x145c33,0x2aa35e,0x1f8a4c);const sh=add(T,S(.62,12,10),0x1f9a54,0,.8,-.42);sh.scale.set(1,1.25,.5);[-1,1].forEach(q=>{add(T,B(.09,1.3,.06),0xb5452c,q*.26,.8,-.74);const a=add(T,Cy(.018,.018,.5,5),0x145c33,q*.14,2.36,.08);a.rotation.z=-q*.5})}
+    else if(id==='minnow'){suit(0x7a8a5a,0x7a8a5a,0xf0ede0,0x7a8a5a);[-1,1].forEach(q=>add(T,B(.05,.14,.9),0xe8862e,q*.63,.85,0));fins(0xe8862e)}
+    else if(id==='hawkowl'){suit(0x4a3526,0x4a3526,0xf0e6d2,0x4a3526);eyes(0xf2c21e,.11);beak(0x2a2623,.12,.06);spots(0x4a3526,[[.18,.9,.62],[-.18,.9,.62],[0,.62,.66],[.2,.4,.6],[-.2,.4,.6],[0,1.12,.58]],.07);wing(0x3d2b1f);tail(0x3d2b1f,.45,.16,.08)}
+    else if(id==='lizard'){suit(0xb59a6a,0xb59a6a,0xefe6cf,0xb59a6a);SIDE.forEach(([x,y,z])=>{add(T,S(.09,6,5),0x3a2f22,x,y,z);add(T,S(.045,6,5),0xf3ead6,x*1.06,y,z*1.06)});tail(0xb59a6a,1.5,.16,.03,-1.95)}
+    else if(id==='turtle'){suit(0x4a4a32,0x4a4a32,0xd9c97a,0x4a4a32);const sh=add(T,S(.68,12,10),0x5a4a2a,0,.78,-.42);sh.scale.set(1,1.2,.55);[-.24,0,.24].forEach(x=>add(T,B(.06,1.3,.06),0x3d321c,x,.78,-.8+Math.abs(x)*.2));[-1,1].forEach(q=>add(T,B(.05,.07,.5),0xd9c97a,q*.47,1.82,-.1));tail(0x4a4a32,.3,.08,.03)}
+    else if(id==='loach'){suit(0xd9c48a,0xd9c48a,0xf7f2e4,0xd9c48a);[1.25,.95,.65,.35].forEach(y=>add(T,B(1.3,.12,.5),0x6a4a2e,0,y,-.42));fins(0xcbb47a)}
+    else if(id==='newt'){suit(0x5a4632,0x5a4632,0xb9a58a,0x5a4632);eyes(0x6b5540,.1);spots(0xcbbf9a,SIDE,.04);const t=tail(0x5a4632,1.3,.2,.05,-1.95);t.scale.set(.6,1,1.3)}
+    else if(id==='lenok'){suit(0x8a7a4a,0x8a7a4a,0xf3ecd8,0x8a7a4a);spots(0x2e2618,SIDE,.05);[-1,1].forEach(q=>add(T,B(.05,.2,.9),0xb5644a,q*.63,.8,0));fins(0x6a5c36)}
+    else if(id==='pitta'){suit(0x3f9a4a,0x2a7fd0,0xf0e0b8,0x8a4a22);add(T,B(.92,.11,.6),0x14110f,0,1.84,-.15);beak(0x14110f,.2,.07);add(T,S(.2,8,6),0xd23a2a,0,.24,.5).scale.set(1.2,.8,.5);wing(0x2a7fd0);tail(0x2a7fd0,.3,.14,.08)}
+    else if(id==='cat'){suit(0xb08a52,0xb08a52,0xf3ead6,0xb08a52);ears('p',0x8a6a3c,.3,2.22);[-1,1].forEach(q=>add(T,B(.05,.07,.4),0x3a2c1c,q*.1,2.22,.02));spots(0x3a2c1c,SIDE,.07);tail(0xb08a52,1.1,.14,.12,-2.3);add(T,S(.14,8,6),0x3a2c1c,0,.9,-1.28)}
+    else if(id==='porpoise'){suit(0x9aa4ad,0x9aa4ad,0xe6ebee,0x9aa4ad);add(T,B(.08,1.1,.08),0x858f98,0,.9,-.7);add(T,B(1.0,.08,.34),0x858f98,0,.02,-.98);tail(0x9aa4ad,.6,.22,.1,-1.9,.2)}
+    else if(id==='owl'){suit(0xb7a58a,0xb7a58a,0xefe6d6,0xb7a58a);eyes(0x2a2420,.1,0x14110f);beak(0xe0b83a,.12,.06);[[-.24,.95],[-.08,.8],[.08,.95],[.24,.8],[-.16,.5],[0,.42],[.16,.5]].forEach(([x,y])=>add(T,B(.05,.3,.05),0x5a4a3a,x,y,.62-Math.abs(x)*.25));wing(0x9a8a72);tail(0x9a8a72,.6,.18,.1)}
+    else if(id==='fox'){suit(0xd9692a,0x2a2320,0xf7f2ea,0xd9692a);[-1,1].forEach(q=>{const e=add(T,new THREE.ConeGeometry(.15,.38,5),0xd9692a,q*.3,2.28,-.1);e.rotation.z=-q*.2;add(T,new THREE.ConeGeometry(.07,.16,5),0x2a2320,q*.33,2.44,-.1).rotation.z=-q*.2});tail(0xd9692a,1.1,.12,.26,-2.3);add(T,S(.25,8,6),0xffffff,0,1.02,-1.36)}}}
+
+function makeHikerC(av,c){c=c|0;const a=(av||[0,0,1,1,0,0,0,1,0]).slice();if(c&&(KP_T[c-1]||{}).id!=='bfly')a[0]=12;const h=makeHiker(a);if(c)try{costume(h,c)}catch(e){}h.cos=c;return h}
 // 의상 입은 모습 작은 그림 (카드용)
 function kpThumb(c){if(KP.thumbs[c])return KP.thumbs[c];try{const W=220,Hh=280,rt=new THREE.WebGLRenderTarget(W,Hh),sc=new THREE.Scene(),cm=new THREE.PerspectiveCamera(32,W/Hh,.1,50);sc.add(new THREE.HemisphereLight(0xffffff,0x556655,.85));const dl=new THREE.DirectionalLight(0xffffff,.7);dl.position.set(-3,6,5);sc.add(dl);
     const h=makeHikerC(me.av,c);h.root.rotation.y=.45;sc.add(h.root);cm.position.set(0,1.9,7.1);cm.lookAt(0,1.72,0);const old=R.getRenderTarget();R.setRenderTarget(rt);R.setClearColor(0x000000,0);R.clear();R.render(sc,cm);
