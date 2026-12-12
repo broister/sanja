@@ -1803,7 +1803,7 @@ function uiSnd(k){if(!S.ctx||S.muted)return;if(fx('ui_'+k,.6))return;const t=S.c
 if(me.cos)setPlayerLook();kpHud();
 
 // ---------- v22.1: Firefly 효과음 (버튼·줍는 소리) ----------
-function fx(key,vol){if(!S.ctx||S.muted||!BUF[key])return false;try{const s=S.ctx.createBufferSource(),g=S.ctx.createGain();s.buffer=BUF[key];g.gain.value=vol==null?.6:vol;s.connect(g);g.connect(S.bus&&S.bus.fx?S.bus.fx:S.master);s.start()}catch(e){return false}return true}
+function fx(key,vol){if(key.indexOf('pick_')===0&&BUF[key+'2']&&Math.random()<.5)key+='2';if(!S.ctx||S.muted||!BUF[key])return false;try{const s=S.ctx.createBufferSource(),g=S.ctx.createGain();s.buffer=BUF[key];g.gain.value=vol==null?.6:vol;s.connect(g);g.connect(S.bus&&S.bus.fx?S.bus.fx:S.master);s.start()}catch(e){return false}return true}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b||!S.ctx)return;const id=b.id||'';
   if(id==='krOk'||id==='mute'||(id==='ctx'&&ctxKind==='trash')||b.closest('#acts'))return;let k='tap';
   if(/^(enter|clGo|avDone)$/.test(id))k='ok';else if(/X2?$/.test(id)||/^(clAlt|clQuit|krX|home|stopGo)$/.test(id)||b.classList.contains('px'))k='close';
