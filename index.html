@@ -310,6 +310,7 @@ body.cleaning #hud,body.cleaning #acts,body.cleaning #joy,body.cleaning #keys,bo
   <label class="vr"><span>바람·숲·물소리</span><input type="range" id="v_amb" min="0" max="100" step="5"><b id="n_amb"></b></label>
   <label class="vr"><span>새·동물 소리</span><input type="range" id="v_call" min="0" max="100" step="5"><b id="n_call"></b></label>
   <label class="vr"><span>발소리</span><input type="range" id="v_step" min="0" max="100" step="5"><b id="n_step"></b></label>
+  <label class="vr"><span>버튼·줍는 소리</span><input type="range" id="v_fx" min="0" max="100" step="5"><b id="n_fx"></b></label>
   <h3>조작 방법</h3>
   <p class="ln">가고 싶은 곳을 누르면<br>그곳까지 걸어가요.</p>
   <p class="ln">조이스틱이나 방향키·WASD로도<br>걸을 수 있어요.</p>
@@ -321,7 +322,7 @@ body.cleaning #hud,body.cleaning #acts,body.cleaning #joy,body.cleaning #keys,bo
     <li><b>탐방로</b>산림청 100대 명산 GPX<br>(한국등산트레킹지원센터)</li>
     <li><b>숲과 물소리</b>한국산림복지진흥원 ‘자연의 소리’<br>(공공누리 제3유형)</li>
     <li><b>깃대종</b>국립공원공단 국립공원 깃대종</li>
-    <li><b>발소리·바람·종·숨소리</b>Adobe Firefly로 만든 소리예요.</li>
+    <li><b>발소리·바람·종·숨소리·버튼·줍는 소리</b>Adobe Firefly로 만든 소리예요.</li>
     <li><b>글꼴</b>Gothic A1, Song Myung (SIL OFL)</li>
   </ul>
   <p class="foot">실제 산과 탐방로를 바탕으로 만들었지만<br>일부 모습을 단순화했어요.<br>실제 산행에는 이용하지 말아 주세요.</p>
@@ -784,12 +785,12 @@ $('seas').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!
 
 
 // ---------- 소리: 바람·발소리와 산마다 다른 산새 ----------
-const VOL={amb:1,call:1,step:1},VOLK={amb:1,call:1,step:1};try{const v=JSON.parse(localStorage.getItem('sanja_vol')||'{}');for(const k in VOL)if(typeof v[k]==='number')VOL[k]=Math.max(0,Math.min(1,v[k]))}catch(e){}
+const VOL={amb:1,call:1,step:1,fx:1},VOLK={amb:1,call:1,step:1,fx:1};try{const v=JSON.parse(localStorage.getItem('sanja_vol')||'{}');for(const k in VOL)if(typeof v[k]==='number')VOL[k]=Math.max(0,Math.min(1,v[k]))}catch(e){}
 const S={ctx:null,muted:false,windG:null,master:null,birdRate:.3};
 function audioInit(){
   if(S.ctx){if(S.ctx.state==='suspended')S.ctx.resume();return}
   try{const A=new (window.AudioContext||window.webkitAudioContext)();S.ctx=A;
-    S.master=A.createGain();S.master.gain.value=.9;S.master.connect(A.destination);S.bus={};for(const k of['amb','call','step']){const g=A.createGain();g.gain.value=VOL[k]*VOLK[k];g.connect(S.master);S.bus[k]=g}
+    S.master=A.createGain();S.master.gain.value=.9;S.master.connect(A.destination);S.bus={};for(const k of['amb','call','step','fx']){const g=A.createGain();g.gain.value=VOL[k]*VOLK[k];g.connect(S.master);S.bus[k]=g}
     const len=A.sampleRate*3,buf=A.createBuffer(1,len,A.sampleRate),d=buf.getChannelData(0);let last=0;
     for(let i=0;i<len;i++){last=(last+.02*(Math.random()*2-1))/1.02;d[i]=last*3.5}S.noise=buf;
     const src=A.createBufferSource();src.buffer=buf;src.loop=true;const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;
@@ -1517,9 +1518,9 @@ $('mapB').onclick=()=>openMap($('mapp').classList.contains('hide'));$('mapX').on
 
 // 설정
 function volSave(){try{localStorage.setItem('sanja_vol',JSON.stringify(VOL))}catch(_){}}
-function volUI(){for(const k of['amb','call','step']){const e=$('v_'+k);e.value=Math.round(VOL[k]*100);$('n_'+k).textContent=e.value+'%'}}
-for(const k of['amb','call','step'])$('v_'+k).addEventListener('input',e=>{audioInit();VOL[k]=Math.max(0,Math.min(1,e.target.value/100));$('n_'+k).textContent=Math.round(VOL[k]*100)+'%';if(S.bus)S.bus[k].gain.setTargetAtTime(VOL[k]*VOLK[k],S.ctx.currentTime,.05);volSave()});
-$('v_call').addEventListener('change',()=>{try{call(pickBird())}catch(_){}});$('v_step').addEventListener('change',()=>{try{step()}catch(_){}});
+function volUI(){for(const k of['amb','call','step','fx']){const e=$('v_'+k);e.value=Math.round(VOL[k]*100);$('n_'+k).textContent=e.value+'%'}}
+for(const k of['amb','call','step','fx'])$('v_'+k).addEventListener('input',e=>{audioInit();VOL[k]=Math.max(0,Math.min(1,e.target.value/100));$('n_'+k).textContent=Math.round(VOL[k]*100)+'%';if(S.bus)S.bus[k].gain.setTargetAtTime(VOL[k]*VOLK[k],S.ctx.currentTime,.05);volSave()});
+$('v_call').addEventListener('change',()=>{try{call(pickBird())}catch(_){}});$('v_step').addEventListener('change',()=>{try{step()}catch(_){}});$('v_fx').addEventListener('change',()=>{fx('ui_ok',.6)});
 function pickBird(){return ['tit','tit2','cuckoo','bulbul'].find(k=>BUF[k])||'tit'}
 $('setB').onclick=()=>{const on=$('setp').classList.contains('hide');show('setp',on);if(on){openMap(0);volUI()}};$('setX').onclick=()=>show('setp',0);$('setX2').onclick=()=>show('setp',0);
 
@@ -1626,10 +1627,10 @@ function clItem(it,g,t,dt){const d=it.s-g.s,m=it.m;if(!it.on&&d<g.c.see){it.on=1
 function cleanTap(e){const g=CL;if(!g.run||g.wait>0)return;const r=$('c').getBoundingClientRect(),v=new THREE.Vector3();let best=null,bd=1e9;
   for(const it of g.items){if(!it.on||it.done||it.fly||it.hit)continue;v.copy(it.m.position);v.y+=.3*it.sz;const dist=cam.position.distanceTo(v);v.project(cam);if(v.z>1)continue;
     const sx=r.left+(v.x+1)/2*r.width,sy=r.top+(1-v.y)/2*r.height,pr=(.55*it.sz/dist)/Math.tan(cam.fov*Math.PI/360)*r.height/2,lim=Math.max(34,pr*1.5),dd=Math.hypot(e.clientX-sx,e.clientY-sy);if(dd<lim&&dd<bd){bd=dd;best=it}}
-  if(!best)return;if(best.trash){best.done=1;best.fly=.001;g.got++;g.combo++;clSnd('got')}else{best.shake=1;best.hit=1;g.wrong++;g.combo=0;clSnd('wrong');clFlash(`${clJo(CL_NAME[best.kind],'은','는')} 그대로 두세요`,1)}clHud()}
+  if(!best)return;if(best.trash){best.done=1;best.fly=.001;g.got++;g.combo++;if(!fx('pick_'+best.kind,.8))clSnd('got')}else{best.shake=1;best.hit=1;g.wrong++;g.combo=0;clSnd('wrong');clFlash(`${clJo(CL_NAME[best.kind],'은','는')} 그대로 두세요`,1)}clHud()}
 function cleanCam(px){if(st.mode!=='clean')return;const fx=Math.sin(st.ry),fz=Math.cos(st.ry);lookT.set(px.x+fx*10,px.y+1,px.z+fz*10)}
 function clEnd(ok){const g=CL;g.run=false;$('cleanMsg').classList.add('hide');show('cleanHud',0);
-  if(ok){CL.best=Math.max(CL.best,g.stage);clSave();clSnd('win');st.act='cheer';st.actT=Date.now()}
+  if(ok){CL.best=Math.max(CL.best,g.stage);clSave();if(!fx('ui_pass',.6))clSnd('win');st.act='cheer';st.actT=Date.now()}else fx('ui_fail',.6);
   clPanel(ok?(g.stage>=10?'done':'clear'):'fail')}
 function clPanel(kind){const g=CL,c=g.c,next=Math.min(10,CL.best+1);let T='',D='',go='',alt='그만하기';
   if(kind==='intro'){T='클린 하이킹';D='탐방로를 걸으며\n쓰레기만 눌러 주워요.\n\n낙엽·솔방울·버섯 같은 자연물은\n그대로 두세요.\n\n10단계로 이루어져 있고\n갈수록 걸음이 빨라져요.';go=CL.best>=10?'1단계부터 다시 하기':CL.best>0?`${next}단계부터 이어하기`:'1단계 시작하기';alt='닫기';g.stage=CL.best>=10?1:next}
@@ -1691,7 +1692,7 @@ function kpSpawn(){kpClearWorld();const n=Math.max(0,KP_CAP-KP.bag.length);KP.cl
     KP.items.push({kind,m,ring,x,z,got:0,fly:0})}
   kpHud()}
 function kpHud(){const e=$('bag');if(e)e.textContent=`배낭 ${KP.bag.length}/${KP_CAP}`}
-function kpSnd(kind){if(!S.ctx||S.muted)return;if(BUF['pick_'+kind]){call('pick_'+kind,.7);return}const t=S.ctx.currentTime;tone('sine',520,820,t,.12,.08);tone('sine',820,1040,t+.1,.12,.06)}
+function kpSnd(kind){if(!S.ctx||S.muted)return;if(fx('pick_'+kind,.8))return;const t=S.ctx.currentTime;tone('sine',520,820,t,.12,.08);tone('sine',820,1040,t+.1,.12,.06)}
 function kpPick(it){if(!it||it.got||st.mode!=='walk')return;if(KP.bag.length>=KP_CAP){toast('배낭이 가득 찼어요','하산하면 산지킴이 기록에 더해져요.');return}
   audioInit();it.got=1;it.fly=.001;KP.bag.push(it.kind);kpSave();kpHud();st.act='bow';st.actT=Date.now()-1900;kpSnd(it.kind);const full=KP.bag.length>=KP_CAP;
   if(full)toast('배낭이 가득 찼어요','하산하면 산지킴이 기록에 더해져요.');else toast(`${clJo(CL_NAME[it.kind],'을','를')} 주웠어요 · 배낭 ${KP.bag.length}/${KP_CAP}`);sendPres(true)}
@@ -1725,9 +1726,17 @@ function kpPanel(){const nx=kpNext(),prev=KP_T[kpOpen()-1],base=prev?prev.n:0;$(
 $('kpCards').addEventListener('click',e=>{const w=e.target.closest('[data-w]'),d=e.target.closest('[data-d]');if(w){uiSnd('ok');kpWear(+w.dataset.w)}else if(d){show('keepp',0);kpDex(KP_T[+d.dataset.d])}});
 $('bag').onclick=$('keepBtn').onclick=()=>{show('mapp',0);show('setp',0);kpPanel()};$('kpX').onclick=$('kpX2').onclick=()=>show('keepp',0);
 // 버튼 소리 (파일이 있으면 파일, 없으면 합성음)
-function uiSnd(k){if(!S.ctx||S.muted)return;if(BUF['ui_'+k]){call('ui_'+k,.6);return}const t=S.ctx.currentTime;if(k==='pass'||k==='card'){tone('sine',660,660,t,.1,.07);tone('sine',880,880,t+.11,.1,.07);tone('sine',1100,1100,t+.22,.2,.07)}else if(k==='ok')tone('sine',520,780,t,.12,.06)}
+function uiSnd(k){if(!S.ctx||S.muted)return;if(fx('ui_'+k,.6))return;const t=S.ctx.currentTime;if(k==='pass'||k==='card'){tone('sine',660,660,t,.1,.07);tone('sine',880,880,t+.11,.1,.07);tone('sine',1100,1100,t+.22,.2,.07)}else if(k==='ok')tone('sine',520,780,t,.12,.06)}
 {const home0=$('home').onclick;$('home').onclick=()=>{const r=kpCommit();home0();kpClearWorld();st.goPick=null;if(r)setTimeout(()=>kpResult(r),350)}}
 if(me.cos)setPlayerLook();kpHud();
+
+// ---------- v22.1: Firefly 효과음 (버튼·줍는 소리) ----------
+function fx(key,vol){if(!S.ctx||S.muted||!BUF[key])return false;try{const s=S.ctx.createBufferSource(),g=S.ctx.createGain();s.buffer=BUF[key];g.gain.value=vol==null?.6:vol;s.connect(g);g.connect(S.bus&&S.bus.fx?S.bus.fx:S.master);s.start()}catch(e){return false}return true}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b||!S.ctx)return;const id=b.id||'';
+  if(id==='krOk'||id==='mute'||(id==='ctx'&&ctxKind==='trash')||b.closest('#acts'))return;let k='tap';
+  if(/^(enter|clGo|avDone)$/.test(id))k='ok';else if(/X2?$/.test(id)||/^(clAlt|clQuit|krX|home|stopGo)$/.test(id)||b.classList.contains('px'))k='close';
+  else if(/^(mapB|setB|bag|keepBtn|dexBtn|flg|cleanB|avEdit|krDex|ctx)$/.test(id))k='open';else if(b.classList.contains('chip')||b.classList.contains('mt')||b.dataset.w||b.dataset.d)k='tab';
+  fx('ui_'+k,k==='tap'||k==='tab'?.45:.55)},true);
 
 tick();
 }
