@@ -1823,6 +1823,13 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 tick();
 }
+
+/* 창은 한 번에 하나만: 하나가 열리면 나머지는 닫힘 */
+(()=>{const P=['summit','shop','dex','keepp','cleanp','mapp','setp'];let busy=false;
+  const mo=new MutationObserver(ms=>{if(busy)return;for(const m of ms){const el=m.target;if(!P.includes(el.id))continue;
+    const was=(m.oldValue||'').split(/\s+/).includes('hide'),now=el.classList.contains('hide');
+    if(was&&!now){busy=true;P.forEach(id=>{if(id!==el.id){const o=document.getElementById(id);if(o&&!o.classList.contains('hide'))o.classList.add('hide')}});busy=false}}});
+  P.forEach(id=>{const el=document.getElementById(id);if(el)mo.observe(el,{attributes:true,attributeFilter:['class'],attributeOldValue:true})});})();
 </script>
 </body>
 </html>
