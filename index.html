@@ -791,7 +791,7 @@ function makeNick(){const pk=a=>a[Math.floor(Math.random()*a.length)],cold=/서�
     if(/한$|운$|른$|은$|는$|찬$|진$|간$|얀$|랜$|쌘$/.test(f)===false)continue;
     return n}
   return '푸른담비'}
-const me={nick:'',job:'hiker',jc:'',k:'jiri',s:NOW_S,fresh:0,av:randAv()};
+const me={nick:'',job:'hiker',jc:'',k:'jiri',s:(v=>['spring','summer','autumn','winter'].includes(v)?v:'spring')(LS.get('sanja-season','spring')),fresh:0,av:randAv()};
 {const s=LS.get('sanja',{});if(!s.auto||!s.nick){s.nick=makeNick();s.auto=1;me.fresh=1;LS.set('sanja',s)}Object.assign(me,{nick:s.nick||'',av:parseAv(s.av)||me.av,k:MT[s.k]?s.k:'jiri'});if(!parseAv(s.av)){s.av=me.av.join('.');LS.set('sanja',s)}}
 $('nick0').textContent=me.nick;$('nickmsg').textContent=(me.fresh?'산에서 부를 이름이 생겼어요.\n오늘부터 당신은 ':'다시 오셨네요, ')+me.nick+(me.fresh?'입니다.':' 님.');
 const seasonsDone=k=>{const a=LS.get('sanja-st',{});return SEASONS.filter(s=>(a[k+'-'+s]||[]).includes('peak')).length};
@@ -820,7 +820,7 @@ $('avRand').onclick=()=>{me.av=randAv();saveAv();setPlayerLook()};$('avRand2').o
 $('avEdit').onclick=()=>{st.ed=1;st.cy=st.ry;$('intro').classList.add('ed');show('avEd',1);drawAv()};
 $('avDone').onclick=()=>{st.ed=0;$('intro').classList.remove('ed');show('avEd',0)};
 $('mts').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;me.k=b.dataset.k;drawPicks(lobbyCounts());rebuild();lobbySet()});
-$('seas').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;me.s=b.dataset.s;drawPicks(lobbyCounts());rebuild()});
+$('seas').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;me.s=b.dataset.s;LS.set('sanja-season',me.s);drawPicks(lobbyCounts());rebuild()});
 
 
 // ---------- 소리: 바람·발소리와 산마다 다른 산새 ----------
