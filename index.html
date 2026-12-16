@@ -1184,6 +1184,7 @@ function syncPeers(list){
     const key=d.nick;if(o.tagKey!==key){nameTag(o.h,d.nick);o.tagKey=key}
     if(d.j&&o.d.j!==undefined&&d.j!==o.d.j)o.jt0=performance.now();if(d.a==='talk'&&d.at!==o.d.at)bubble(o.h,CHEERS[d.say]||'화이팅!');
     if(d.a==='bow'&&d.at!==o.d.at&&o.d.at!==undefined&&Math.hypot(d.x-st.x,d.z-st.z)<18){bubble(o.h,'안녕하세요!');P.smile=1;clearTimeout(greet.tm);greet.tm=setTimeout(()=>{P.smile=0},3200);toast(d.nick+'님이 인사했어요','인사 버튼으로 답해 보세요. 서로 웃는 눈이 돼요.')}
+    if(d.at!==o.d.at)o.at0=o.d.at===undefined?0:Date.now();
     o.d=d}
   for(const [k,o] of others)if(!seen.has(k)){scene.remove(o.h.root);others.delete(k)}
   window.__sanjaPeers=()=>[...others].map(([k,o])=>[k,+(+o.d.x).toFixed(1),+(+o.d.z).toFixed(1)]);
@@ -1526,7 +1527,7 @@ function tick(){
   others.forEach(o=>{const d=o.d,h=o.h,p=h.root.position,ty=H(d.x,d.z),dx=d.x-p.x,dz=d.z-p.z,far=Math.hypot(dx,dz);if(h.tag&&h.tag.userData.b){const k=Math.min(3.2,Math.max(1,cam.position.distanceTo(p)/15)),b=h.tag.userData.b;h.tag.scale.set(b[0]*k,b[1]*k,1);h.tag.position.y=3.75+(k-1)*.35}
     if(far>NETFAR)p.set(d.x,ty,d.z);else{const nf=NETK>=8?Math.min(1,dt*8):far>.01?Math.min(1,Math.max(far/.5,3)*dt/far):1;p.x+=dx*nf;p.z+=dz*nf;p.y=H(p.x,p.z)}
     if(o.jt0){const jt=(performance.now()-o.jt0)/1000;if(jt<.68)p.y+=Math.max(0,7.5*jt-11*jt*jt);else o.jt0=0}let dr=d.ry-h.root.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));h.root.rotation.y+=dr*Math.min(1,dt*10);
-    const act=d.a&&(d.a==='sit'||Date.now()-d.at<3000)?d.a:'';pose(h,act,t+p.x,far>.15)});
+    const act=d.a&&(d.a==='sit'||Date.now()-(o.at0||0)<(d.a==='pick'?1100:3000))?d.a:'';pose(h,act,t+p.x,far>.15)});
   [P,...[...others.values()].map(o=>o.h),...(spots.wild||[]).filter(c=>c.root)].forEach(h=>{if(h.bub&&performance.now()-h.bubT>3500){h.root.remove(h.bub);h.bub=null}});
   if(st.snap!==0){cam.position.copy(camT);look.copy(lookT);st.snap=0}else{cam.position.lerp(camT,1-Math.pow(.003,dt));look.lerp(lookT,1-Math.pow(.003,dt))}cam.lookAt(look);
   if(spots.flakes){const fp=spots.flakes.geometry.attributes.position,dx=spots.drift*dt;for(let i=0;i<fp.count;i++){let y=fp.getY(i)-dt*spots.fall;if(y<0)y=80;fp.setY(i,y);let x=fp.getX(i)+dx;if(x>80)x-=160;fp.setX(i,x)}
