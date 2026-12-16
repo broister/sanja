@@ -126,7 +126,7 @@ h3{font-size:17px;margin:22px 0 0}
  #snd{display:none!important}
  #hud .r{flex-direction:column;gap:6px;flex:none}
  .ghost{min-height:36px;padding:0 12px;font-size:13px}
- #ctx{bottom:calc(178px + env(safe-area-inset-bottom));white-space:nowrap;font-size:15px;padding:0 22px}
+ #ctx{left:max(16px,3vw);transform:none;bottom:calc(150px + env(safe-area-inset-bottom));white-space:nowrap;font-size:15px;padding:0 20px}
  #toast{top:calc(118px + env(safe-area-inset-top));font-size:13px}
  #shop{bottom:calc(150px + env(safe-area-inset-bottom))}
  #joy{bottom:calc(22px + env(safe-area-inset-bottom))}
@@ -1152,7 +1152,7 @@ function pose(h,a,t,walk){
 function bubble(h,text){
   if(h.bub){h.root.remove(h.bub)}const b=labelSprite(text,h.bubY?{bg:'rgba(255,255,255,.96)',fg:'#14181a',fs:30,fixed:.04}:{bg:'rgba(255,255,255,.96)',fg:'#14181a',fs:30,size:.0105});b.position.y=h.bubY||4.6;h.root.add(b);h.bub=b;h.bubT=performance.now();
 }
-function nameTag(h,nick){if(h.tag)h.root.remove(h.tag);h.tag=labelSprite(`${nick||'산 자'}`,{fs:28,size:.0085});h.tag.position.y=3.75;h.root.add(h.tag)}
+function nameTag(h,nick){if(h.tag)h.root.remove(h.tag);h.tag=labelSprite(`${nick||'산 자'}`,{fs:28,size:.0085});h.tag.position.y=3.75;h.tag.userData.b=[h.tag.scale.x,h.tag.scale.y];h.root.add(h.tag)}
 
 // ---------- 나(플레이어) ----------
 let P=makeHiker(me.av);scene.add(P.root);
@@ -1523,7 +1523,7 @@ function tick(){
     if(st.mode==='rest')$('restTime').textContent=`${st.rest.name} · ${fmt(performance.now()-st.restStart)} 쉬는 중`;
   }
   // 다른 방문자 보간
-  others.forEach(o=>{const d=o.d,h=o.h,p=h.root.position,ty=H(d.x,d.z),dx=d.x-p.x,dz=d.z-p.z,far=Math.hypot(dx,dz);
+  others.forEach(o=>{const d=o.d,h=o.h,p=h.root.position,ty=H(d.x,d.z),dx=d.x-p.x,dz=d.z-p.z,far=Math.hypot(dx,dz);if(h.tag&&h.tag.userData.b){const k=Math.min(3.2,Math.max(1,cam.position.distanceTo(p)/15)),b=h.tag.userData.b;h.tag.scale.set(b[0]*k,b[1]*k,1);h.tag.position.y=3.75+(k-1)*.35}
     if(far>NETFAR)p.set(d.x,ty,d.z);else{const nf=NETK>=8?Math.min(1,dt*8):far>.01?Math.min(1,Math.max(far/.5,3)*dt/far):1;p.x+=dx*nf;p.z+=dz*nf;p.y=H(p.x,p.z)}
     if(o.jt0){const jt=(performance.now()-o.jt0)/1000;if(jt<.68)p.y+=Math.max(0,7.5*jt-11*jt*jt);else o.jt0=0}let dr=d.ry-h.root.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));h.root.rotation.y+=dr*Math.min(1,dt*10);
     const act=d.a&&(d.a==='sit'||Date.now()-d.at<3000)?d.a:'';pose(h,act,t+p.x,far>.15)});
