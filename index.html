@@ -127,7 +127,7 @@ h3{font-size:17px;margin:22px 0 0}
  #hud .r{flex-direction:column;gap:6px;flex:none}
  .ghost{min-height:36px;padding:0 12px;font-size:13px}
  #ctx{left:max(16px,3vw);transform:none;bottom:calc(150px + env(safe-area-inset-bottom));white-space:nowrap;font-size:15px;padding:0 20px}
- #toast{top:calc(118px + env(safe-area-inset-top));font-size:13px}
+ #toast{top:calc(190px + env(safe-area-inset-top));font-size:13px}
  #shop{bottom:calc(150px + env(safe-area-inset-bottom))}
  #joy{bottom:calc(22px + env(safe-area-inset-bottom))}
  #acts{bottom:calc(22px + env(safe-area-inset-bottom))}
@@ -1144,7 +1144,7 @@ function pose(h,a,t,walk){
   setSmile(h.E,a==='bow'||a==='cheer'||!!h.smile||!!h.grin);
   h.torso.rotation.set(0,0,0);h.g.position.y=0;h.arms.forEach(x=>x.rotation.set(0,0,0));h.legs.forEach(x=>x.rotation.set(0,0,0));
   if(walk){const s=Math.sin(t*9)*.6;h.legs[0].rotation.x=s;h.legs[1].rotation.x=-s;h.arms[0].rotation.x=-s*.8;h.arms[1].rotation.x=s*.8;return}
-  if(a==='bow'){h.torso.rotation.x=.75}
+  if(a==='bow'||a==='pick'){h.torso.rotation.x=.75}
   else if(a==='sit'){h.g.position.y=-.85;h.legs.forEach(l=>l.rotation.x=-1.45);h.arms.forEach(x=>x.rotation.x=-.35)}
   else if(a==='cheer'){h.arms[0].rotation.z=-2.6+Math.sin(t*8)*.15;h.arms[1].rotation.z=2.6-Math.sin(t*8)*.15}
   else if(a==='talk'){h.arms[1].rotation.x=-1.5+Math.sin(t*5)*.08;h.arms[0].rotation.x=-.2}
@@ -1172,7 +1172,7 @@ function drawHud(){$('hName').textContent=`${cur.park} · ${SN[me.s]}`;$('stp').
 // ---------- 다른 방문자 (room) ----------
 let lobby=null,ROOM=null;const others=new Map();
 const clean=p=>{const o=p&&typeof p==='object'?p:{};const n=v=>Number.isFinite(+v)?+v:0;
-  return{nick:String(o.nick||'').slice(0,10),av:(parseAv(o.av)||[0,0,1,1,0,0,0,1,0]).join('.'),say:Math.max(0,Math.min(CHEERS.length-1,Math.round(n(o.say)))),x:Math.max(-250,Math.min(250,n(o.x))),z:Math.max(-250,Math.min(250,n(o.z))),ry:n(o.ry),a:['bow','sit','cheer','talk'].includes(o.a)?o.a:'',at:n(o.at),j:n(o.j),c:Math.max(0,Math.min(24,Math.round(n(o.c)))),m:MT[o.m]?o.m:''}};
+  return{nick:String(o.nick||'').slice(0,10),av:(parseAv(o.av)||[0,0,1,1,0,0,0,1,0]).join('.'),say:Math.max(0,Math.min(CHEERS.length-1,Math.round(n(o.say)))),x:Math.max(-250,Math.min(250,n(o.x))),z:Math.max(-250,Math.min(250,n(o.z))),ry:n(o.ry),a:['bow','sit','cheer','talk','pick'].includes(o.a)?o.a:'',at:n(o.at),j:n(o.j),c:Math.max(0,Math.min(24,Math.round(n(o.c)))),m:MT[o.m]?o.m:''}};
 function lobbyCounts(){const c={};if(!lobby)return c;try{for(const p of lobby.peers()){const m=p.presence&&p.presence.m;if(MT[m])c[m]=(c[m]||0)+1}}catch(e){}return c}
 function lobbySet(){if(lobby)lobby.presence({m:st.mode==='intro'?null:me.k}).catch(()=>{})}
 function clearOthers(){others.forEach(o=>scene.remove(o.h.root));others.clear()}
@@ -1797,7 +1797,7 @@ function kpSpawn(){kpClearWorld();const n=Math.max(0,KP_CAP-KP.bag.length);KP.cl
 function kpHud(){const e=$('bag');if(e)e.textContent=`배낭 ${KP.bag.length}/${KP_CAP}`}
 function kpSnd(kind){if(!S.ctx||S.muted)return;if(fx('pick_'+kind,.8))return;const t=S.ctx.currentTime;tone('sine',520,820,t,.12,.08);tone('sine',820,1040,t+.1,.12,.06)}
 function kpPick(it){if(!it||it.got||st.mode!=='walk')return;if(KP.bag.length>=KP_CAP){toast('배낭이 가득 찼어요','정상 인증이나 하산할 때 기록에 더해져요.');return}
-  audioInit();it.got=1;it.fly=.001;KP.bag.push(it.kind);KP.run=(KP.run||0)+1;kpSave();kpHud();st.act='bow';st.actT=Date.now()-1900;kpSnd(it.kind);const full=KP.bag.length>=KP_CAP;
+  audioInit();it.got=1;it.fly=.001;KP.bag.push(it.kind);KP.run=(KP.run||0)+1;kpSave();kpHud();st.act='pick';st.actT=Date.now()-1900;kpSnd(it.kind);const full=KP.bag.length>=KP_CAP;
   if(full)toast('배낭이 가득 찼어요','정상 인증이나 하산할 때 기록에 더해져요.');else toast(`${clJo(CL_NAME[it.kind],'을','를')} 주웠어요 · 배낭 ${KP.bag.length}/${KP_CAP}`);sendPres(true)}
 function kpTick(dt,t){
   for(const o of [P,...[...others.values()].map(o=>o.h)])if(o.wings)for(const [g,s] of o.wings)g.rotation.y=s*(.25+Math.sin(t*3.2)*.3);
