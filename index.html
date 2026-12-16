@@ -154,7 +154,7 @@ h3{font-size:17px;margin:22px 0 0}
 #jobc{display:none!important}
 .dx .de .sl{font-size:12px;margin-top:3px}.dx .sn{display:inline-block;text-decoration:none;font-size:11px;font-weight:800;padding:0 7px;border-radius:999px;margin-left:3px;background:#ecebe5;color:#b3b1a8}.dx .sn.on{background:#14181a;color:#fff}.dx small{color:var(--muted)}
 .nickbox{font-size:22px;font-weight:900;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);text-align:center;letter-spacing:.02em}.nickmsg{margin:6px 0 0;font-size:13px;color:var(--muted);text-align:center}
-#intro.ed>*:not(#avEd){display:none}#intro.ed{bottom:auto;max-height:calc(100% - 32px)}@media(max-width:700px){#intro.ed{bottom:0;max-height:56vh;max-height:54dvh}}.avTabs{flex-wrap:nowrap;overflow:auto;padding-bottom:4px}.avTabs .chip{flex:none}.avOpts{margin-top:10px}.avCol{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--muted);min-height:0}.avCol span{flex-basis:100%}.sw{width:34px;height:34px;min-height:0;border-radius:50%;padding:0;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}.avBtns{display:flex;gap:8px;margin-top:14px;align-items:center}#avDone{flex:1;min-height:46px;background:var(--ink);color:#fff;font-size:15px}
+#intro.ed>*:not(#avEd){display:none}#intro.ed{bottom:auto;max-height:calc(100% - 32px)}@media(max-width:700px){#intro.ed{bottom:0;max-height:56vh;max-height:54dvh}}.avTabs{flex-wrap:nowrap;overflow:auto;padding-bottom:4px}.avTabs .chip{flex:none}.avOpts{margin-top:10px}.avCol{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--muted);min-height:0}.avCol span{flex-basis:100%}.sw{width:34px;height:34px;min-height:0;border-radius:50%;padding:0;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}.avBtns{display:flex;gap:8px;margin-top:14px;align-items:center}#avDone{flex:1;min-height:46px;background:var(--ink);color:#fff;font-size:15px}#intro.ed{display:flex;flex-direction:column;overflow:hidden;height:min(476px,calc(100% - 32px))}#intro.ed #avEd{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}#avEd>label.l,#avEd .avTabs,#avEd .avBtns{flex:none}.avMid{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.avMid.more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent)}#avEd .avOpts{margin-top:8px}#avEd .avCol{margin-top:10px;gap:6px 8px}#avEd .avBtns{margin-top:10px}@media(max-width:380px){#avEd .chips{gap:6px 5px}#avEd .chip{padding:0 10px;gap:5px}#avEd .avOpts{margin-top:6px}#avEd .avCol{margin-top:8px}#avRand2,#avDone{padding:0 12px;white-space:nowrap}}@media(max-width:700px){#intro.ed{height:min(59vh,410px);height:min(57dvh,410px);max-height:none;padding-top:16px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}}
 body{word-break:keep-all;overflow-wrap:break-word}p,.ln,.foot,.sub,.event,#toast,.nickmsg,.say,li{text-wrap:pretty}.nickmsg,#msg{white-space:pre-line}.event b{margin-bottom:2px}
 #dexX2{display:block;width:100%;margin-top:16px;background:#14181a;color:#fff;min-height:48px;font-size:16px}
 #stopGo{position:fixed;left:max(20px,3vw);bottom:64px;z-index:3}
@@ -218,8 +218,8 @@ body.cleaning #hud,body.cleaning #acts,body.cleaning #joy,body.cleaning #keys,bo
   <div id="avEd" class="hide">
     <label class="l" style="margin-top:0">내 모습 꾸미기 <span style="font-weight:400;color:var(--muted)">· 화면을 끌면 돌려 볼 수 있어요</span></label>
     <div class="chips avTabs" id="avTabs"></div>
-    <div class="chips avOpts" id="avOpts"></div>
-    <div class="avCol" id="avCol"></div>
+    <div class="avMid" id="avMid"><div class="chips avOpts" id="avOpts"></div>
+    <div class="avCol" id="avCol"></div></div>
     <div class="avBtns"><button class="chip" id="avRand2">무작위로 다시 꾸미기</button><button id="avDone">이 모습으로 할게요</button></div>
   </div>
   <label class="l">오를 산</label>
@@ -808,9 +808,11 @@ function drawAv(){$('avTabs').innerHTML=AVT.map(([n],i)=>`<button class="chip" d
   const L=AV[AVT[avTab][1]],hat=AV.H[me.av[0]].hat;
   $('avOpts').innerHTML=L.map((o,i)=>`<button class="chip" data-o="${i}" aria-pressed="${me.av[avTab]===i}">${(o.c!=null||o.cols)?`<i style="background:${hex(avC(o,me.av[avTab===3?7:8]))}"></i>`:''}${o.n}</button>`).join('');
   const cur=L[me.av[avTab]],ci=avTab===3?7:8;
-  $('avCol').innerHTML=avTab===0&&L[me.av[0]].bald?'':avTab===0?`<span>${hat?'모자 색':'머리 색'}</span>`+(hat?AV.HATC:AV.HC).map((c,i)=>`<button class="sw" data-c="${i}" data-i="6" aria-pressed="${me.av[6]===i}" aria-label="색 ${i+1}" style="background:${hex(c)}"></button>`).join(''):(avTab===3||avTab===4)&&cur.cols?`<span>${cur.cn||cur.n} 색</span>`+cur.cols.map(([n,c],i)=>`<button class="sw" data-c="${i}" data-i="${ci}" aria-pressed="${me.av[ci]%cur.cols.length===i}" aria-label="${n}" title="${n}" style="background:${hex(c)}"></button>`).join(''):''}
+  $('avCol').innerHTML=avTab===0&&L[me.av[0]].bald?'':avTab===0?`<span>${hat?'모자 색':'머리 색'}</span>`+(hat?AV.HATC:AV.HC).map((c,i)=>`<button class="sw" data-c="${i}" data-i="6" aria-pressed="${me.av[6]===i}" aria-label="색 ${i+1}" style="background:${hex(c)}"></button>`).join(''):(avTab===3||avTab===4)&&cur.cols?`<span>${cur.cn||cur.n} 색</span>`+cur.cols.map(([n,c],i)=>`<button class="sw" data-c="${i}" data-i="${ci}" aria-pressed="${me.av[ci]%cur.cols.length===i}" aria-label="${n}" title="${n}" style="background:${hex(c)}"></button>`).join(''):'';avMore()}
+function avMore(){const m=$('avMid');if(m)m.classList.toggle('more',m.scrollTop+m.clientHeight<m.scrollHeight-2)}
+$('avMid').addEventListener('scroll',avMore,{passive:true});addEventListener('resize',avMore);
 function avSet(i,v){me.av[i]=v;saveAv();setPlayerLook();drawAv()}
-$('avTabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;avTab=+b.dataset.t;drawAv()});
+$('avTabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;avTab=+b.dataset.t;drawAv();$('avMid').scrollTop=0;avMore()});
 $('avOpts').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)avSet(avTab,+b.dataset.o)});
 $('avCol').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)avSet(+b.dataset.i,+b.dataset.c)});
 $('avRand').onclick=()=>{me.av=randAv();saveAv();setPlayerLook()};$('avRand2').onclick=()=>{me.av=randAv();saveAv();setPlayerLook();drawAv()};
